@@ -1,0 +1,17 @@
+{
+  "name": "dress-ai",
+  "private": true,
+  "description": "Shared wardrobe app with a ChatGPT connection (Supabase + React PWA + MCP)",
+  "scripts": {
+    "setup": "npm install && npm --prefix web install",
+    "dev": "npm --prefix web run dev",
+    "dev:phone": "npm --prefix web run dev -- --host",
+    "build": "npm --prefix web run build",
+    "db:push": "supabase db push --remote",
+    "functions:deploy": "supabase functions deploy mcp",
+    "types": "supabase gen types typescript --remote > supabase/functions/_shared/database.types.ts"
+  },
+  "devDependencies": {
+    "supabase": "^3.6.0"
+  }
+}

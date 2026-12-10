@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-display: "Space Grotesk", Inter, sans-serif;
+
+  --color-ground: #f5f4f1;
+  --color-ink: #1b1a1f;
+  --color-muted: #5e5b66;
+  --color-line: #e2dfda;
+  --color-chip: #eae7e2;
+  --color-plum: #7a2e5c;
+  --color-plum-dark: #5c2245;
+  --color-plum-soft: #f4ebf0;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
