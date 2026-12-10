@@ -1,12 +1,12 @@
 import { type FormEvent, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 import { ErrorNote, Field, PrimaryButton, Screen, Segmented } from '../components/ui'
 import { useSession } from '../lib/session'
 import { supabase } from '../lib/supabase'
 
 // First run: create the shared wardrobe, or join the partner's with an invite code.
 export default function Setup() {
-  const { refresh } = useSession()
+  const { refresh, household } = useSession()
   const navigate = useNavigate()
   const [mode, setMode] = useState<'create' | 'join'>('create')
   const [name, setName] = useState('Η γκαρνταρόμπα μας')
@@ -14,6 +14,9 @@ export default function Setup() {
   const [displayName, setDisplayName] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Already in a wardrobe (e.g. after a reload): nothing to set up.
+  if (household) return <Navigate to="/" replace />
 
   async function submit(e: FormEvent) {
     e.preventDefault()

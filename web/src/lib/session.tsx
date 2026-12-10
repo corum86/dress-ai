@@ -18,7 +18,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false)
   const [household, setHousehold] = useState<Household | null>(null)
   const [members, setMembers] = useState<Member[]>([])
-  const [householdReady, setHouseholdReady] = useState(false)
+  // The user the household was last loaded for. Compared with the current user,
+  // so a reload never renders with a session but no household yet.
+  const [loadedFor, setLoadedFor] = useState<string | null | undefined>(undefined)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -35,7 +37,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!userId) {
       setHousehold(null)
       setMembers([])
-      setHouseholdReady(true)
+      setLoadedFor(null)
       return
     }
     // RLS only returns memberships of households this user belongs to.
@@ -49,16 +51,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setHousehold(h)
       setMembers((rows ?? []).filter((m) => m.household_id === mine.household_id))
     }
-    setHouseholdReady(true)
+    setLoadedFor(userId)
   }, [userId])
 
   useEffect(() => {
-    setHouseholdReady(false)
     refresh()
   }, [refresh])
 
   const me = members.find((m) => m.user_id === userId) ?? null
-  const loading = !authReady || (!!session && !householdReady)
+  const loading = !authReady || (!!userId && loadedFor !== userId)
 
   return (
     <SessionContext.Provider value={{ loading, session, household, members, me, refresh }}>
