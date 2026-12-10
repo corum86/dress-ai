@@ -4,6 +4,7 @@ import { SessionProvider, useSession } from './lib/session'
 import AddItem from './pages/AddItem'
 import ItemDetail from './pages/ItemDetail'
 import Login from './pages/Login'
+import Look from './pages/Look'
 import NewOutfit from './pages/NewOutfit'
 import OAuthConsent from './pages/OAuthConsent'
 import OutfitDetail from './pages/OutfitDetail'
@@ -43,6 +44,7 @@ const router = createBrowserRouter([
       { path: '/outfits', element: <Outfits /> },
       { path: '/outfits/new', element: <NewOutfit /> },
       { path: '/outfits/:id', element: <OutfitDetail /> },
+      { path: '/look', element: <Look /> },
       { path: '/profile', element: <Profile /> },
     ],
   },

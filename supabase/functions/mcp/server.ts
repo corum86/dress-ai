@@ -23,6 +23,11 @@ Catalogue numbers and status:
 - Pieces carry a written description (colour, material, season, formality, fit). Reason over those fields; photos are only for display.
 - To suggest outfits, call search_items first and only use pieces that exist. Refer to pieces by their names.
 - Save an outfit with create_outfit only when the user asks you to save or create it. Give it a short, memorable name.
+
+Links to the DressAI app (so they can tap through on the phone):
+- Results carry app_url for each piece and outfit. Whenever you name a piece or a saved outfit in your reply, make the name a Markdown link to its app_url, e.g. [Σκούρο μπλε τζιν wide-leg (Νο 1)](app_url).
+- For every combination you suggest that is not saved, call make_look_link with its pieces and end that suggestion with a link like [Δες το σύνολο στο DressAI](url). From there they can save it with one tap.
+- If a result has no app_url, do not invent links.
 - A couple set is an outfit with pieces from both people, meant to be worn together.
 
 Adding and describing pieces from photos:
@@ -31,7 +36,31 @@ Adding and describing pieces from photos:
 - Colours are plain lowercase words, main colour first. Seasons are spring, summer, autumn, winter. The description is two sentences a stylist would write: what the piece is, and what it pairs well with.
 - If the user does not give a name, suggest a short, memorable one (e.g. "Sunday Linen Shirt") and use it.`
 
-const ok = (data: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] })
+// Public address of the DressAI web app (secret APP_URL), used for links in replies.
+const APP_URL = Deno.env.get('APP_URL')?.replace(/\/+$/, '') || null
+
+const itemUrl = (id: string) => (APP_URL ? `${APP_URL}/items/${id}` : null)
+const outfitUrl = (id: string) => (APP_URL ? `${APP_URL}/outfits/${id}` : null)
+function lookUrl(ids: string[], title?: string) {
+  if (!APP_URL) return null
+  const q = new URLSearchParams({ items: ids.join(',') })
+  if (title) q.set('title', title)
+  return `${APP_URL}/look?${q}`
+}
+
+// Adds app_url to every piece (has category) and outfit (has kind) in a result.
+function withLinks(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withLinks)
+  if (!value || typeof value !== 'object') return value
+  const obj = Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withLinks(v)]))
+  if (typeof obj.id === 'string' && APP_URL) {
+    if ('kind' in obj) obj.app_url = outfitUrl(obj.id)
+    else if ('category' in obj) obj.app_url = itemUrl(obj.id)
+  }
+  return obj
+}
+
+const ok = (data: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(withLinks(data), null, 2) }] })
 
 const fail = (message: string) => ({ content: [{ type: 'text' as const, text: message }], isError: true })
 
@@ -158,7 +187,7 @@ export function buildServer(supabase: Client, userId: string) {
       const { data: item, error } = await supabase.from('items').select('*').eq('id', id).maybeSingle()
       if (error) return fail(error.message)
       if (!item) return fail(`No piece with id ${id}`)
-      const { data: links } = await supabase.from('outfit_items').select('outfits(id, name)').eq('item_id', id)
+      const { data: links } = await supabase.from('outfit_items').select('outfits(id, name, kind)').eq('item_id', id)
       let photo_url: string | null = null
       if (item.photo_path) {
         const { data } = await supabase.storage.from(BUCKET).createSignedUrl(item.photo_path, 3600)
@@ -477,6 +506,25 @@ export function buildServer(supabase: Client, userId: string) {
       if (updateError) return fail(updateError.message)
       const { owner_id, ...rest } = data
       return ok({ ...rest, owner: owner(owner_id, ms), ...(photoNote ? { photo: photoNote } : {}) })
+    },
+  )
+
+  server.registerTool(
+    'make_look_link',
+    {
+      title: 'Link to a suggested look',
+      description:
+        'Returns a link that opens the DressAI app on a combination of pieces you suggest, with a button to save it as an outfit. Call it for each unsaved suggestion and put the link in your reply.',
+      inputSchema: z.object({
+        item_ids: z.array(z.string().uuid()).min(1).max(12),
+        title: z.string().max(80).optional().describe('Short name for the look, in Greek'),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ item_ids, title }) => {
+      const url = lookUrl([...new Set(item_ids)], title)
+      if (!url) return fail('APP_URL is not set on the server, so no link can be made')
+      return { content: [{ type: 'text' as const, text: JSON.stringify({ url }) }] }
     },
   )
 

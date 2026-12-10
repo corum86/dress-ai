@@ -78,8 +78,12 @@ in the app at any time.
 ## 4. Deploy the MCP server
 
 ```bash
+npx supabase secrets set APP_URL=http://localhost:5173   # later: your Vercel URL
 npm run functions:deploy
 ```
+
+`APP_URL` is where ChatGPT's links point: names of pieces and outfits in its replies open them in DressAI, and
+suggested looks open `/look`, where one tap saves them as an outfit.
 
 No API keys needed: ChatGPT itself looks at the photos and writes the details (step 7).
 
