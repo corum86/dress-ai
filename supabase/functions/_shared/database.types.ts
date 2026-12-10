@@ -51,6 +51,11 @@ export type Database = {
           description: string | null
           photo_path: string | null
           last_worn_on: string | null
+          catalog_code: string | null
+          status: string
+          notes: string | null
+          section: string | null
+          in_rotation: boolean
           created_at: string
           updated_at: string
         }
@@ -69,6 +74,10 @@ export type Database = {
           description?: string | null
           photo_path?: string | null
           last_worn_on?: string | null
+          catalog_code?: string | null
+          status?: string
+          notes?: string | null
+          section?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -87,6 +96,10 @@ export type Database = {
           description?: string | null
           photo_path?: string | null
           last_worn_on?: string | null
+          catalog_code?: string | null
+          status?: string
+          notes?: string | null
+          section?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -182,7 +195,3 @@ export type Database = {
     CompositeTypes: { [_ in never]: never }
   }
 }
-
-export const CATEGORIES = ['tops', 'bottoms', 'dresses', 'outerwear', 'shoes', 'bags', 'accessories', 'other'] as const
-export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const
-export const FORMALITIES = ['casual', 'smart-casual', 'business', 'formal', 'sport'] as const

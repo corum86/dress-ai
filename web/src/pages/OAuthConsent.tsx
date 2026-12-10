@@ -20,7 +20,7 @@ export default function OAuthConsent() {
     if (!session || !authorizationId) return
     supabase.auth.oauth.getAuthorizationDetails(authorizationId).then(({ data, error }) => {
       if (error) return setError(error.message)
-      if (!data) return setError('This sign-in request was not found.')
+      if (!data) return setError('Δεν βρέθηκε αυτό το αίτημα σύνδεσης.')
       // Already approved before: go straight back to the client.
       if ('redirect_url' in data) {
         window.location.assign(data.redirect_url)
@@ -39,7 +39,7 @@ export default function OAuthConsent() {
     return (
       <Screen>
         <div className="p-6">
-          <ErrorNote>This link is missing its authorization_id.</ErrorNote>
+          <ErrorNote>Λείπει το authorization_id από αυτόν τον σύνδεσμο.</ErrorNote>
         </div>
       </Screen>
     )
@@ -69,29 +69,29 @@ export default function OAuthConsent() {
           <>
             <div className="flex flex-col gap-2">
               <h1 className="m-0 font-display text-3xl font-semibold tracking-tight">
-                Connect {details.client.name || 'this app'}?
+                Σύνδεση με {details.client.name || 'αυτή την εφαρμογή'};
               </h1>
               <p className="m-0 text-[15px] leading-6 text-muted">
-                {details.client.name || 'The app'} will be able to read your wardrobe and outfits, and save or rename
-                them, as <strong className="text-ink">{details.user.email}</strong>.
+                {details.client.name || 'Η εφαρμογή'} θα μπορεί να διαβάζει τη γκαρνταρόμπα και τα σύνολά σας, και να
+                τα αποθηκεύει ή να τα μετονομάζει, ως <strong className="text-ink">{details.user.email}</strong>.
               </p>
             </div>
             <div className="flex flex-col gap-1 rounded-2xl bg-white p-4 text-sm">
-              <span className="text-muted">Returns to</span>
+              <span className="text-muted">Επιστροφή σε</span>
               <span className="break-all font-medium">{details.redirect_uri}</span>
               {scopes.length > 0 && (
                 <>
-                  <span className="mt-2 text-muted">Requested access</span>
+                  <span className="mt-2 text-muted">Ζητούμενη πρόσβαση</span>
                   <span className="font-medium">{scopes.join(', ')}</span>
                 </>
               )}
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <SecondaryButton type="button" disabled={busy} onClick={() => decide(false)}>
-                Deny
+                Άρνηση
               </SecondaryButton>
               <PrimaryButton type="button" disabled={busy} onClick={() => decide(true)}>
-                Allow
+                Αποδοχή
               </PrimaryButton>
             </div>
           </>

@@ -7,7 +7,7 @@ export type Suggestion = { label: string; prompt: string }
 
 /** Every question starts by pointing ChatGPT at the wardrobe app. */
 export function withApp(question: string) {
-  return `Use my ${CHATGPT_APP_NAME} wardrobe app. ${question.trim()}`
+  return `Χρησιμοποίησε την εφαρμογή γκαρνταρόμπας ${CHATGPT_APP_NAME}. ${question.trim()}`
 }
 
 // chatgpt.com/?q= fills the question in. It is not an official API, so the
@@ -27,59 +27,63 @@ export function copyQuietly(text: string): boolean {
   }
 }
 
-const today = () => new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+const today = () => new Date().toLocaleDateString('el-GR', { weekday: 'long', day: 'numeric', month: 'long' })
 
 export const wardrobeSuggestions = (): Suggestion[] => [
   {
-    label: 'What should I wear today?',
-    prompt: withApp(`It's ${today()}. Look up today's weather where I am and suggest an outfit from my own pieces.`),
+    label: 'Τι να φορέσω σήμερα;',
+    prompt: withApp(`Σήμερα είναι ${today()}. Δες τον καιρό εκεί που βρίσκομαι και πρότεινέ μου ένα σύνολο από τα δικά μου κομμάτια.`),
   },
   {
-    label: 'Plan a couple set',
-    prompt: withApp('Suggest a couple set for the two of us for this weekend, using only pieces we own.'),
+    label: 'Σετ για τους δυο μας',
+    prompt: withApp('Πρότεινε ένα ταιριαστό σετ για τους δυο μας για το Σαββατοκύριακο, μόνο με κομμάτια που έχουμε.'),
   },
   {
-    label: 'Forgotten pieces',
-    prompt: withApp("Which of my pieces haven't been worn in a long time? Suggest an outfit that brings one back."),
+    label: 'Ξεχασμένα κομμάτια',
+    prompt: withApp('Ποια κομμάτια μου δεν έχω φορέσει εδώ και καιρό; Πρότεινε ένα σύνολο που φέρνει ένα από αυτά ξανά στο προσκήνιο.'),
+  },
+  {
+    label: 'Τι είναι υπό δοκιμή;',
+    prompt: withApp('Δείξε μου τα κομμάτια μου που είναι υπό δοκιμή και πρότεινε πώς να τα φορέσω αυτή την εβδομάδα για να αποφασίσω.'),
   },
 ]
 
 export const pieceSuggestions = (piece: { id: string; name: string }): Suggestion[] => [
   {
-    label: 'Outfit ideas with this piece',
-    prompt: withApp(`Suggest 3 outfits built around my "${piece.name}" (piece id ${piece.id}). Use only pieces we own.`),
+    label: 'Ιδέες για σύνολα με αυτό',
+    prompt: withApp(`Πρότεινε 3 σύνολα με το «${piece.name}» (id ${piece.id}). Μόνο με κομμάτια που έχουμε.`),
   },
   {
-    label: 'What goes with it?',
-    prompt: withApp(`Which of our pieces go best with "${piece.name}" (piece id ${piece.id}), and why?`),
+    label: 'Με τι ταιριάζει;',
+    prompt: withApp(`Ποια από τα κομμάτια μας ταιριάζουν καλύτερα με το «${piece.name}» (id ${piece.id}) και γιατί;`),
   },
 ]
 
 export const outfitsSuggestions = (): Suggestion[] => [
   {
-    label: 'Create 3 new outfits',
-    prompt: withApp('Create 3 new outfits from my wardrobe for the coming week, then save them.'),
+    label: 'Φτιάξε 3 νέα σύνολα',
+    prompt: withApp('Φτιάξε 3 νέα σύνολα από τη γκαρνταρόμπα μου για την επόμενη εβδομάδα και αποθήκευσέ τα.'),
   },
   {
-    label: 'Date-night couple set',
-    prompt: withApp('Put together a date-night couple set for the two of us, then save it.'),
+    label: 'Σετ για ραντεβού',
+    prompt: withApp('Φτιάξε ένα ταιριαστό σετ για ραντεβού για τους δυο μας και αποθήκευσέ το.'),
   },
 ]
 
 export const outfitSuggestions = (outfit: { id: string; name: string }): Suggestion[] => [
   {
-    label: 'Make it work for rain',
-    prompt: withApp(`Adapt my outfit "${outfit.name}" (outfit id ${outfit.id}) for a rainy, cold day. Swap only what you must.`),
+    label: 'Για βροχή και κρύο',
+    prompt: withApp(`Προσάρμοσε το σύνολο «${outfit.name}» (id ${outfit.id}) για μια βροχερή, κρύα μέρα. Άλλαξε μόνο ό,τι χρειάζεται.`),
   },
   {
-    label: 'Make a matching look',
+    label: 'Ταιριαστό για τον άλλον',
     prompt: withApp(
-      `Suggest a matching outfit for my partner that goes with "${outfit.name}" (outfit id ${outfit.id}), and save both as a couple set.`,
+      `Πρότεινε ένα σύνολο για τον/την σύντροφό μου που ταιριάζει με το «${outfit.name}» (id ${outfit.id}) και αποθήκευσέ τα μαζί ως σετ.`,
     ),
   },
   {
-    label: 'Dress it up',
-    prompt: withApp(`Make "${outfit.name}" (outfit id ${outfit.id}) a little dressier for dinner out.`),
+    label: 'Πιο επίσημο',
+    prompt: withApp(`Κάνε το «${outfit.name}» (id ${outfit.id}) λίγο πιο επίσημο για βραδινή έξοδο.`),
   },
 ]
 
@@ -92,7 +96,7 @@ export function freeQuestion(text: string, context?: string) {
 export function photoMessage(piece: { id: string; name: string }, hasDetails: boolean) {
   return withApp(
     hasDetails
-      ? `Here is a photo of my "${piece.name}" (piece id ${piece.id}). Check its details against the photo and correct anything that's off.`
-      : `Here is a photo of my "${piece.name}" (piece id ${piece.id}). Fill in its details from the photo and save the photo with it.`,
+      ? `Αυτή είναι φωτογραφία του «${piece.name}» (id ${piece.id}). Έλεγξε τα στοιχεία του με βάση τη φωτογραφία και διόρθωσε ό,τι δεν ταιριάζει.`
+      : `Αυτή είναι φωτογραφία του «${piece.name}» (id ${piece.id}). Συμπλήρωσε τα στοιχεία του από τη φωτογραφία.`,
   )
 }

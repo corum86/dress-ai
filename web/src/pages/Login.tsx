@@ -35,7 +35,7 @@ export default function Login() {
         options: { emailRedirectTo: `${window.location.origin}/login?next=${encodeURIComponent(next)}` },
       })
       if (error) setError(error.message)
-      else if (!data.session) setNotice('Check your email to confirm your account, then sign in.')
+      else if (!data.session) setNotice('Δες το email σου για να επιβεβαιώσεις τον λογαριασμό και μετά συνδέσου.')
       else navigate(next, { replace: true })
     }
     setBusy(false)
@@ -45,15 +45,15 @@ export default function Login() {
     <Screen>
       <form onSubmit={submit} className="flex flex-1 flex-col justify-center gap-5 px-6">
         <div className="flex flex-col gap-2">
-          <h1 className="m-0 font-display text-4xl font-semibold tracking-tight">Wardrobe</h1>
+          <h1 className="m-0 font-display text-4xl font-semibold tracking-tight">DressAI</h1>
           <p className="m-0 text-[15px] text-muted">
-            {mode === 'sign-in' ? 'Sign in to your shared wardrobe.' : 'Create your account.'}
+            {mode === 'sign-in' ? 'Συνδέσου στην κοινή σας γκαρνταρόμπα.' : 'Δημιούργησε τον λογαριασμό σου.'}
           </p>
         </div>
         <Field id="email" label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <Field
           id="password"
-          label="Password"
+          label="Κωδικός"
           type="password"
           autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
           minLength={8}
@@ -64,14 +64,14 @@ export default function Login() {
         {error && <ErrorNote>{error}</ErrorNote>}
         {notice && <p className="m-0 text-sm text-muted">{notice}</p>}
         <PrimaryButton type="submit" disabled={busy}>
-          {mode === 'sign-in' ? 'Sign in' : 'Create account'}
+          {mode === 'sign-in' ? 'Σύνδεση' : 'Δημιουργία λογαριασμού'}
         </PrimaryButton>
         <button
           type="button"
           onClick={() => setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')}
           className="h-11 text-sm font-semibold text-plum"
         >
-          {mode === 'sign-in' ? 'New here? Create an account' : 'Have an account? Sign in'}
+          {mode === 'sign-in' ? 'Πρώτη φορά εδώ; Δημιούργησε λογαριασμό' : 'Έχεις ήδη λογαριασμό; Σύνδεση'}
         </button>
       </form>
     </Screen>

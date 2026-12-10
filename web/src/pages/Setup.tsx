@@ -9,7 +9,7 @@ export default function Setup() {
   const { refresh } = useSession()
   const navigate = useNavigate()
   const [mode, setMode] = useState<'create' | 'join'>('create')
-  const [name, setName] = useState('Our wardrobe')
+  const [name, setName] = useState('Η γκαρνταρόμπα μας')
   const [code, setCode] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -36,36 +36,36 @@ export default function Setup() {
     <Screen>
       <form onSubmit={submit} className="flex flex-1 flex-col justify-center gap-5 px-6">
         <div className="flex flex-col gap-2">
-          <h1 className="m-0 font-display text-3xl font-semibold tracking-tight">Set up your wardrobe</h1>
+          <h1 className="m-0 font-display text-3xl font-semibold tracking-tight">Στήσε τη γκαρνταρόμπα σας</h1>
           <p className="m-0 text-[15px] text-muted">
-            One of you creates it, the other joins with the invite code shown under Profile.
+            Ο ένας τη δημιουργεί και ο άλλος μπαίνει με τον κωδικό πρόσκλησης από το Προφίλ.
           </p>
         </div>
         <Segmented
-          label="Create or join"
+          label="Δημιουργία ή συμμετοχή"
           value={mode}
           onChange={setMode}
           options={[
-            { value: 'create', label: 'Create' },
-            { value: 'join', label: 'Join' },
+            { value: 'create', label: 'Δημιουργία' },
+            { value: 'join', label: 'Συμμετοχή' },
           ]}
         />
         {mode === 'create' ? (
-          <Field id="household" label="Wardrobe name" required value={name} onChange={(e) => setName(e.target.value)} />
+          <Field id="household" label="Όνομα γκαρνταρόμπας" required value={name} onChange={(e) => setName(e.target.value)} />
         ) : (
-          <Field id="code" label="Invite code" required value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="off" />
+          <Field id="code" label="Κωδικός πρόσκλησης" required value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="off" />
         )}
         <Field
           id="display-name"
-          label="Your name in the app"
-          placeholder="e.g. Hers, His, or your first name"
+          label="Το όνομά σου στην εφαρμογή"
+          placeholder="π.χ. Άννα ή Σέρτζιο"
           required
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
         />
         {error && <ErrorNote>{error}</ErrorNote>}
         <PrimaryButton type="submit" disabled={busy}>
-          {mode === 'create' ? 'Create wardrobe' : 'Join wardrobe'}
+          {mode === 'create' ? 'Δημιουργία' : 'Συμμετοχή'}
         </PrimaryButton>
       </form>
     </Screen>

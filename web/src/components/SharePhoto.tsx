@@ -54,10 +54,10 @@ export function SharePhoto({ piece }: { piece: Piece }) {
 
   return (
     <div className="flex flex-col gap-2.5 rounded-2xl bg-white p-4">
-      <span className="text-[15px] font-semibold">{piece.description ? 'Check the details' : 'Fill in the details'}</span>
+      <span className="text-[15px] font-semibold">{piece.description ? 'Έλεγχος στοιχείων' : 'Συμπλήρωση στοιχείων'}</span>
       <p className="m-0 text-sm leading-5 text-muted">
-        Sends the photo to ChatGPT with a note to {piece.description ? 'check' : 'fill in'} this piece. Pick ChatGPT in the
-        share menu.
+        Στέλνει τη φωτογραφία στο ChatGPT με σημείωμα να {piece.description ? 'ελέγξει' : 'συμπληρώσει'} τα στοιχεία
+        αυτού του κομματιού. Διάλεξε ChatGPT στο μενού κοινοποίησης.
       </p>
       <button
         type="button"
@@ -65,13 +65,13 @@ export function SharePhoto({ piece }: { piece: Piece }) {
         disabled={!ready}
         className="h-12 rounded-xl bg-plum px-4 text-[15px] font-semibold text-white hover:bg-plum-dark disabled:opacity-50"
       >
-        {ready ? 'Send photo to ChatGPT' : 'Preparing photo…'}
+        {ready ? 'Στείλε τη φωτογραφία στο ChatGPT' : 'Προετοιμασία φωτογραφίας…'}
       </button>
       {fallback && (
         <div className="flex flex-col gap-2">
           <p className="m-0 text-sm leading-5 text-muted">
-            This browser can't share files (on a phone it needs the installed app over HTTPS). Save the photo, open
-            ChatGPT, attach it there; the message is already filled in and copied.
+            Αυτός ο browser δεν μπορεί να κοινοποιήσει αρχεία (στο κινητό χρειάζεται η εγκατεστημένη εφαρμογή μέσω HTTPS).
+            Αποθήκευσε τη φωτογραφία, άνοιξε το ChatGPT και επισύναψέ τη· το μήνυμα είναι ήδη συμπληρωμένο και αντιγραμμένο.
           </p>
           <div className="grid grid-cols-2 gap-2">
             <a
@@ -81,13 +81,13 @@ export function SharePhoto({ piece }: { piece: Piece }) {
               download={file?.name}
               className="flex h-11 items-center justify-center rounded-xl border border-[#DDD9D3] text-sm font-semibold text-ink no-underline"
             >
-              Save photo
+              Αποθήκευση φωτογραφίας
             </a>
             <ChatGptLink
               prompt={message}
               className="flex h-11 items-center justify-center rounded-xl border border-[#DDD9D3] text-sm font-semibold text-ink no-underline"
             >
-              Open ChatGPT
+              Άνοιγμα ChatGPT
             </ChatGptLink>
           </div>
         </div>

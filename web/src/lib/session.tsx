@@ -74,8 +74,8 @@ export function useSession() {
 }
 
 export function ownerName(ownerId: string | null, members: Member[]) {
-  if (!ownerId) return 'Shared'
-  return members.find((m) => m.user_id === ownerId)?.display_name ?? 'Unknown'
+  if (!ownerId) return 'Κοινό'
+  return members.find((m) => m.user_id === ownerId)?.display_name ?? 'Άγνωστο'
 }
 
 // Only follow relative paths after sign-in, never another origin.

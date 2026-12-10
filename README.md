@@ -1,6 +1,6 @@
-# dress-ai
+# DressAI
 
-A shared wardrobe for two: every piece of clothing, named outfits and couple sets.
+A shared wardrobe for two: every piece of clothing, named outfits and couple sets. The app is in Greek.
 ChatGPT talks to the same data through an MCP server, signed in as one of you.
 
 ```
@@ -34,11 +34,35 @@ npx supabase link --project-ref YOUR-PROJECT-REF
 private: the app and ChatGPT get short-lived signed URLs.
 
 ```bash
-npm run db:push        # creates the tables, RLS policies, storage policies and live updates
+npm run db:push        # tables, RLS, storage policies, live updates, catalogue fields
 ```
 
 If your project already has tables called `items`, `outfits`, `households` or `household_members`, rename or drop
 them first.
+
+### Import the two catalogues (Άννα 202 pieces, Σέρτζιο 76)
+
+`import/catalogs/` holds both printed catalogues as data (`catalog.json`) with 276 photos. Each piece keeps its
+catalogue number (`Νο 25`, `Π1`…), status, note and section.
+
+1. Both of you sign up in the app once and are in the same wardrobe (one creates it, the other joins with the
+   invite code under Προφίλ).
+2. `cp .env.example .env` and put the **secret key** in it (Project Settings → API Keys → `sb_secret_…`). It
+   bypasses row-level security, so it only lives in this `.env`, never in `web/`.
+3. Check, then import:
+
+```bash
+npm install                 # once, for the import script
+npm run import:check        # reads the data and photos, writes nothing
+npm run import:catalogs -- --anna ANNA@EMAIL --sergio YOUR@EMAIL
+```
+
+Running it again skips pieces that are already there (add `--update` to overwrite name, status, notes and
+category from the catalogue). The two sets (Νο 38 + Νο 39, Κοστούμι Κ1) are saved as outfits.
+
+Status: κρατάμε / μένει, υπό δοκιμή and μόνο casual are in use; ενθύμιο, επιβεβαίωση, επισκευή / καθαρισμός,
+μαζεμένο προσωρινά and προτείνεται να φύγει are left out of outfits that ChatGPT suggests. Change a piece's status
+in the app at any time.
 
 ## 3. Supabase dashboard settings
 

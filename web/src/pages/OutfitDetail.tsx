@@ -57,7 +57,7 @@ export default function OutfitDetail() {
   if (error && !outfit) {
     return (
       <Screen>
-        <TopBar title="Outfit" back="/outfits" />
+        <TopBar title="Σύνολο" back="/outfits" />
         <div className="px-5">
           <ErrorNote>{error}</ErrorNote>
         </div>
@@ -70,12 +70,12 @@ export default function OutfitDetail() {
   return (
     <Screen>
       <TopBar
-        title={outfit.kind === 'couple_set' ? 'Couple set' : 'Outfit'}
+        title={outfit.kind === 'couple_set' ? 'Σετ για δύο' : 'Σύνολο'}
         back="/outfits"
         action={
           <button
             type="button"
-            aria-label="Favourite"
+            aria-label="Αγαπημένο"
             aria-pressed={outfit.is_favourite}
             onClick={() => update({ is_favourite: !outfit.is_favourite })}
             className="flex h-11 w-11 items-center justify-center rounded-full text-plum"
@@ -93,7 +93,7 @@ export default function OutfitDetail() {
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="outfit-name" className="text-[13px] font-medium text-muted">
-            Outfit name
+            Όνομα συνόλου
           </label>
           <input
             id="outfit-name"
@@ -105,9 +105,9 @@ export default function OutfitDetail() {
           />
           <div className="flex items-center gap-2 pt-1">
             {outfit.created_by === 'chatgpt' ? (
-              <ChatGptBadge>Suggested by ChatGPT</ChatGptBadge>
+              <ChatGptBadge>Πρόταση του ChatGPT</ChatGptBadge>
             ) : (
-              <span className="rounded-full bg-chip px-2 py-0.5 text-xs font-semibold text-[#3A3840]">Made by you</span>
+              <span className="rounded-full bg-chip px-2 py-0.5 text-xs font-semibold text-[#3A3840]">Δικό σας</span>
             )}
             <span className="text-[13px] text-muted">{shortDate(outfit.created_at)}</span>
           </div>
@@ -115,18 +115,18 @@ export default function OutfitDetail() {
 
         {outfit.note && (
           <div className="flex flex-col gap-2 rounded-2xl bg-plum-soft p-4">
-            <span className="text-[15px] font-semibold text-plum">Why it works</span>
+            <span className="text-[15px] font-semibold text-plum">Γιατί λειτουργεί</span>
             <p className="m-0 text-sm leading-[21px] text-[#3A3840]">{outfit.note}</p>
           </div>
         )}
 
         <div className="flex flex-wrap gap-2">
           {outfit.occasion && <Tag>{outfit.occasion}</Tag>}
-          {outfit.last_worn_on && <Tag>Last worn {shortDate(outfit.last_worn_on)}</Tag>}
+          {outfit.last_worn_on && <Tag>Φορέθηκε {shortDate(outfit.last_worn_on)}</Tag>}
         </div>
 
         <div className="flex flex-col gap-2.5">
-          <h2 className="m-0 font-display text-lg font-semibold">Pieces · {pieces.length}</h2>
+          <h2 className="m-0 font-display text-lg font-semibold">Κομμάτια · {pieces.length}</h2>
           <div className="flex flex-col overflow-hidden rounded-2xl bg-white">
             {pieces.map((p) => (
               <Link
@@ -138,6 +138,7 @@ export default function OutfitDetail() {
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-[15px] font-semibold">{p.name}</span>
                   <span className="text-[13px] text-muted">
+                    {p.catalog_code ? `${p.catalog_code} · ` : ''}
                     {CATEGORY_LABEL[p.category]} · {ownerName(p.owner_id, members)}
                   </span>
                 </span>
@@ -149,11 +150,11 @@ export default function OutfitDetail() {
         {error && <ErrorNote>{error}</ErrorNote>}
         <AskChatGpt
           suggestions={outfitSuggestions(outfit)}
-          context={`About my outfit "${outfit.name}" (outfit id ${outfit.id}):`}
-          placeholder="e.g. what shoes would work instead?"
+          context={`Για το σύνολο «${outfit.name}» (id ${outfit.id}):`}
+          placeholder="π.χ. ποια παπούτσια θα ταίριαζαν;"
         />
         <PrimaryButton type="button" onClick={woreToday}>
-          Wore it today
+          Το φόρεσα σήμερα
         </PrimaryButton>
       </div>
     </Screen>

@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 
 export const OUTFIT_SELECT =
-  'id, name, kind, occasion, note, created_by, is_favourite, last_worn_on, created_at, outfit_items(position, items(id, name, category, photo_path, owner_id))'
+  'id, name, kind, occasion, note, created_by, is_favourite, last_worn_on, created_at, outfit_items(position, items(id, catalog_code, name, category, status, photo_path, owner_id))'
 
 export async function fetchOutfits() {
   return supabase.from('outfits').select(OUTFIT_SELECT).order('created_at', { ascending: false })

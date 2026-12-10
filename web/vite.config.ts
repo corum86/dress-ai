@@ -12,9 +12,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Wardrobe',
-        short_name: 'Wardrobe',
-        description: 'Our clothes and outfits',
+        name: 'DressAI',
+        short_name: 'DressAI',
+        description: 'Τα ρούχα και τα σύνολά μας',
+        lang: 'el',
         theme_color: '#7A2E5C',
         background_color: '#F5F4F1',
         display: 'standalone',

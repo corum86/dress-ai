@@ -5,7 +5,7 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
 
 if (!url || !key) {
-  throw new Error('Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in web/.env.local')
+  throw new Error('Ορίστε VITE_SUPABASE_URL και VITE_SUPABASE_PUBLISHABLE_KEY στο web/.env.local')
 }
 
 export const supabase = createClient<Database>(url, key)

@@ -7,3 +7,6 @@ supabase/.branches
 supabase/functions/.env
 *.log
 .DS_Store
+
+# Personal wardrobe data and photos (import once, keep out of git)
+import/

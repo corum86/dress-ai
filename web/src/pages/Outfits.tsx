@@ -37,8 +37,8 @@ export default function Outfits() {
     {
       onChange: (c) => {
         if (c.table === 'outfits' && c.eventType === 'INSERT') {
-          const who = c.row.created_by === 'chatgpt' ? 'ChatGPT saved' : 'New outfit:'
-          showToast(`${who} “${String(c.row.name ?? '')}”`)
+          const who = c.row.created_by === 'chatgpt' ? 'Το ChatGPT αποθήκευσε το' : 'Νέο σύνολο:'
+          showToast(`${who} «${String(c.row.name ?? '')}»`)
         }
       },
       onSettled: load,
@@ -62,7 +62,7 @@ export default function Outfits() {
               <AskChatGpt compact suggestions={outfitsSuggestions()} />
               <Link
                 to="/outfits/new"
-                aria-label="New outfit"
+                aria-label="Νέο σύνολο"
                 className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-white text-ink"
               >
                 <PlusIcon className="h-5 w-5" />
@@ -70,26 +70,26 @@ export default function Outfits() {
             </div>
           }
         >
-          Outfits
+          Σύνολα
         </PageTitle>
         <Segmented
-          label="Outfit type"
+          label="Τύπος"
           value={kind}
           onChange={setKind}
           options={[
-            { value: 'personal', label: 'Outfits' },
-            { value: 'couple_set', label: 'Couple sets' },
+            { value: 'personal', label: 'Σύνολα' },
+            { value: 'couple_set', label: 'Σετ για δύο' },
           ]}
         />
         <FilterChips<Filter>
-          label="Filter"
+          label="Φίλτρο"
           value={filter}
           onChange={setFilter}
           options={[
-            { value: 'all', label: 'All' },
-            { value: 'chatgpt', label: 'From ChatGPT' },
-            { value: 'user', label: 'Made by us' },
-            { value: 'favourites', label: 'Favourites' },
+            { value: 'all', label: 'Όλα' },
+            { value: 'chatgpt', label: 'Από το ChatGPT' },
+            { value: 'user', label: 'Δικά μας' },
+            { value: 'favourites', label: 'Αγαπημένα' },
           ]}
         />
       </div>
@@ -98,7 +98,7 @@ export default function Outfits() {
         {!outfits && <Loading />}
         {outfits && shown.length === 0 && (
           <div className="rounded-2xl bg-white p-6 text-center text-sm text-muted">
-            No {kind === 'couple_set' ? 'couple sets' : 'outfits'} yet. Ask ChatGPT for ideas, or tap + to build one.
+            Δεν υπάρχουν {kind === 'couple_set' ? 'σετ για δύο' : 'σύνολα'} ακόμη. Ζήτα ιδέες από το ChatGPT ή πάτα + για να φτιάξεις ένα.
           </div>
         )}
         {shown.map((o) => {
@@ -119,11 +119,11 @@ export default function Outfits() {
                 {o.created_by === 'chatgpt' ? (
                   <ChatGptBadge />
                 ) : (
-                  <span className="rounded-full bg-chip px-2 py-0.5 text-xs font-semibold text-[#3A3840]">Made by you</span>
+                  <span className="rounded-full bg-chip px-2 py-0.5 text-xs font-semibold text-[#3A3840]">Δικό σας</span>
                 )}
                 <span className="font-display text-lg font-semibold leading-[23px]">{o.name}</span>
                 <span className="text-[13px] text-muted">
-                  {pieces.length} {pieces.length === 1 ? 'piece' : 'pieces'} · {owners.join(' + ')}
+                  {pieces.length} {pieces.length === 1 ? 'κομμάτι' : 'κομμάτια'} · {owners.join(' + ')}
                 </span>
                 {o.occasion && <span className="rounded-md bg-[#F0EEEA] px-2 py-0.5 text-xs text-[#3A3840]">{o.occasion}</span>}
               </div>

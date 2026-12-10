@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ItemPhoto } from '../components/ItemPhoto'
 import { ErrorNote, Field, Loading, PrimaryButton, Screen, TopBar } from '../components/ui'
+import { prefetchPhotoUrls } from '../lib/photos'
 import { useSession } from '../lib/session'
 import { type Item, supabase } from '../lib/supabase'
 
@@ -20,9 +21,13 @@ export default function NewOutfit() {
     supabase
       .from('items')
       .select('*')
+      .eq('in_rotation', true)
       .order('category')
       .order('name')
-      .then(({ data }) => setItems(data ?? []))
+      .then(async ({ data }) => {
+        await prefetchPhotoUrls((data ?? []).map((i) => i.photo_path))
+        setItems(data ?? [])
+      })
   }, [])
 
   function toggle(id: string) {
@@ -64,12 +69,12 @@ export default function NewOutfit() {
 
   return (
     <Screen>
-      <TopBar title="New outfit" back="/outfits" />
+      <TopBar title="Νέο σύνολο" back="/outfits" />
       <form onSubmit={save} className="flex flex-col gap-5 px-5">
-        <Field id="outfit-name" label="Outfit name" placeholder="e.g. Sunday Brunch" required value={name} onChange={(e) => setName(e.target.value)} />
-        <Field id="occasion" label="Occasion (optional)" placeholder="e.g. Brunch" value={occasion} onChange={(e) => setOccasion(e.target.value)} />
+        <Field id="outfit-name" label="Όνομα συνόλου" placeholder="π.χ. Κυριακάτικο brunch" required value={name} onChange={(e) => setName(e.target.value)} />
+        <Field id="occasion" label="Περίσταση (προαιρετικά)" placeholder="π.χ. Brunch" value={occasion} onChange={(e) => setOccasion(e.target.value)} />
         <div className="flex flex-col gap-2.5">
-          <span className="text-[13px] font-medium text-muted">Pieces · {picked.length} chosen</span>
+          <span className="text-[13px] font-medium text-muted">Κομμάτια · {picked.length} επιλεγμένα</span>
           {!items && <Loading />}
           <div className="grid grid-cols-3 gap-2.5">
             {items?.map((i) => {
@@ -91,7 +96,7 @@ export default function NewOutfit() {
         </div>
         {error && <ErrorNote>{error}</ErrorNote>}
         <PrimaryButton type="submit" disabled={busy || picked.length === 0}>
-          Save outfit
+          Αποθήκευση συνόλου
         </PrimaryButton>
       </form>
     </Screen>

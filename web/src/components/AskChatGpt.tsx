@@ -37,7 +37,7 @@ export function ChatGptLink({
 export function AskChatGpt({
   suggestions,
   context,
-  placeholder = 'Ask anything about your wardrobe',
+  placeholder = 'Ρώτα ό,τι θέλεις για τη γκαρνταρόμπα',
   compact = false,
   children,
 }: {
@@ -67,7 +67,7 @@ export function AskChatGpt({
         }
       >
         <SparkleIcon className="h-4 w-4" />
-        Ask ChatGPT
+        Ρώτα το ChatGPT
       </button>
 
       <dialog
@@ -80,10 +80,10 @@ export function AskChatGpt({
           <div className="flex items-center justify-between">
             <h2 id={`${inputId}-title`} className="m-0 flex items-center gap-2 font-display text-xl font-semibold">
               <SparkleIcon className="h-5 w-5 text-plum" />
-              Ask ChatGPT
+              Ρώτα το ChatGPT
             </h2>
             <button type="button" onClick={close} className="h-11 px-2 text-sm font-semibold text-muted">
-              Close
+              Κλείσιμο
             </button>
           </div>
 
@@ -107,7 +107,7 @@ export function AskChatGpt({
 
           <div className="flex flex-col gap-2">
             <label htmlFor={inputId} className="text-[13px] font-medium text-muted">
-              Or ask your own question
+              Ή κάνε τη δική σου ερώτηση
             </label>
             <div className="flex gap-2">
               <input
@@ -123,19 +123,19 @@ export function AskChatGpt({
                   onOpen={close}
                   className="flex h-12 items-center rounded-xl bg-plum px-4 text-[15px] font-semibold text-white no-underline"
                 >
-                  Ask
+                  Ρώτα
                 </ChatGptLink>
               ) : (
                 <span aria-disabled="true" className="flex h-12 items-center rounded-xl bg-plum/40 px-4 text-[15px] font-semibold text-white">
-                  Ask
+                  Ρώτα
                 </span>
               )}
             </div>
           </div>
 
           <p className="m-0 text-xs leading-[17px] text-muted">
-            Opens ChatGPT with the question filled in. It's also copied, so you can paste it if the box is empty. If
-            ChatGPT doesn't use your wardrobe, type @ and pick {CHATGPT_APP_NAME}.
+            Ανοίγει το ChatGPT με την ερώτηση συμπληρωμένη. Αντιγράφεται επίσης, για να την επικολλήσεις αν το πεδίο είναι
+            κενό. Αν το ChatGPT δεν κοιτάξει τη γκαρνταρόμπα, γράψε @ και διάλεξε {CHATGPT_APP_NAME}.
           </p>
         </div>
       </dialog>

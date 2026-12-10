@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
+import { STATUS_LABEL, STATUS_STYLE } from '../lib/labels'
 import { BackIcon, HangerIcon, LayersIcon, PersonIcon, PlusIcon } from './Icons'
 
 export function Screen({ children, tabs = false }: { children: ReactNode; tabs?: boolean }) {
@@ -26,7 +27,7 @@ export function TopBar({ title, back, action }: { title: string; back?: string; 
     <div className="flex h-15 items-center justify-between px-3">
       <button
         type="button"
-        aria-label="Back"
+        aria-label="Πίσω"
         onClick={() => (back ? navigate(back) : navigate(-1))}
         className="flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-chip"
       >
@@ -58,22 +59,22 @@ function Tab({ to, label, icon }: { to: string; label: string; icon: ReactNode }
 export function TabBar() {
   return (
     <nav
-      aria-label="Main"
+      aria-label="Κύρια πλοήγηση"
       className="fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-md grid-cols-4 items-start border-t border-line bg-white px-3 pt-2"
       style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 12px)' }}
     >
-      <Tab to="/" label="Wardrobe" icon={<HangerIcon className="h-6 w-6" />} />
-      <Tab to="/outfits" label="Outfits" icon={<LayersIcon className="h-6 w-6" />} />
+      <Tab to="/" label="Γκαρνταρόμπα" icon={<HangerIcon className="h-6 w-6" />} />
+      <Tab to="/outfits" label="Σύνολα" icon={<LayersIcon className="h-6 w-6" />} />
       <div className="flex h-13 items-center justify-center">
         <Link
           to="/add"
-          aria-label="Add a piece"
+          aria-label="Προσθήκη κομματιού"
           className="flex h-13 w-13 items-center justify-center rounded-full bg-plum text-white hover:bg-plum-dark"
         >
           <PlusIcon className="h-6 w-6" />
         </Link>
       </div>
-      <Tab to="/profile" label="Profile" icon={<PersonIcon className="h-6 w-6" />} />
+      <Tab to="/profile" label="Προφίλ" icon={<PersonIcon className="h-6 w-6" />} />
     </nav>
   )
 }
@@ -147,7 +148,7 @@ export function Tag({ children }: { children: ReactNode }) {
   return <span className="rounded-full bg-chip px-3 py-1.5 text-[13px] font-medium leading-[18px]">{children}</span>
 }
 
-export function ChatGptBadge({ children = 'From ChatGPT' }: { children?: ReactNode }) {
+export function ChatGptBadge({ children = 'Από το ChatGPT' }: { children?: ReactNode }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-plum-soft px-2 py-0.5 text-xs font-semibold text-plum">
       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor">
@@ -196,7 +197,7 @@ export function SecondaryButton(props: React.ButtonHTMLAttributes<HTMLButtonElem
 }
 
 export function Loading() {
-  return <div className="flex flex-1 items-center justify-center p-10 text-sm text-muted">Loading…</div>
+  return <div className="flex flex-1 items-center justify-center p-10 text-sm text-muted">Φόρτωση…</div>
 }
 
 export function ErrorNote({ children }: { children: ReactNode }) {
@@ -204,5 +205,13 @@ export function ErrorNote({ children }: { children: ReactNode }) {
     <p role="alert" className="m-0 rounded-xl bg-[#FBEAEA] px-3.5 py-2.5 text-sm text-[#8A1F1F]">
       {children}
     </p>
+  )
+}
+
+export function StatusBadge({ status, className = '' }: { status: string; className?: string }) {
+  return (
+    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold leading-4 ${STATUS_STYLE[status] ?? STATUS_STYLE.out} ${className}`}>
+      {STATUS_LABEL[status] ?? status}
+    </span>
   )
 }

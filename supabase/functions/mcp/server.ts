@@ -1,13 +1,23 @@
 import { McpServer } from '@modelcontextprotocol/server'
 import type { SupabaseContext } from '@supabase/server'
 import { z } from 'zod'
-import { CATEGORIES, type Database, FORMALITIES, SEASONS } from '../_shared/database.types.ts'
+import { CATEGORIES, FORMALITIES, SEASONS, STATUSES } from '../_shared/constants.ts'
+import type { Database } from '../_shared/database.types.ts'
 
 type Client = SupabaseContext<Database>['supabase']
 
 const BUCKET = Deno.env.get('STORAGE_BUCKET') ?? 'dress-ai-bkt'
 
-const INSTRUCTIONS = `This server is a shared wardrobe for a couple: every piece of clothing they own, and the outfits they have saved.
+const INSTRUCTIONS = `This server is a shared wardrobe for a couple, Άννα and Σέρτζιο: every piece of clothing, shoe, bag and piece of jewellery they own, and the outfits they have saved.
+
+Language: they speak Greek. Reply in Greek, and write everything you save (names, descriptions, colours, tags, notes, outfit names) in Greek. Colours are lowercase Greek words in the neuter, e.g. "μαύρο", "σκούρο μπλε", "εκρού".
+
+Catalogue numbers and status:
+- Most pieces come from printed catalogues and keep their number: Άννα's are "Νο 25" style, Σέρτζιο's are codes like "Π1", "ΠΚ3", "Τ8". When the user mentions a number, look it up with search_items(code).
+- status: keep (κρατάμε / μένει), trial (υπό δοκιμή), casual (μόνο σπίτι / χαλαρά), repair (επισκευή / καθαρισμός), out (μαζεμένο προσωρινά), memento (ενθύμιο), confirm (εκκρεμεί επιβεβαίωση), leaving (προτείνεται να φύγει).
+- Only pieces in rotation (keep, trial, casual) go into outfits. search_items returns only those unless include_all is true. Never put a memento, a piece to confirm, out, in repair or leaving into an outfit unless the user asks for that piece.
+- Respect the notes on a piece (e.g. "Όχι για τη δουλειά.", "Όχι για δυνατό αέρα.", "Εποχιακό, Χριστούγεννα.").
+- Mementos and gifts carry personal meaning; mention their story kindly if relevant.
 
 - Each piece has an owner: "me" is the person you are talking to, "partner" is the other person, "shared" belongs to both.
 - Pieces carry a written description (colour, material, season, formality, fit). Reason over those fields; photos are only for display.
@@ -53,7 +63,15 @@ const details = {
   formality: z.enum(FORMALITIES),
   fit: z.string().max(40).describe('e.g. "relaxed", "slim", "oversized"'),
   tags: z.array(z.string()).max(6).describe('2-5 short lowercase tags, e.g. "button-up", "layering"'),
-  description: z.string().max(600).describe('Two sentences: what it is, and what it pairs well with'),
+  description: z.string().max(600).describe('Two sentences in Greek: what it is, and what it pairs well with'),
+}
+
+// Catalogue numbers: Άννα's are "Νο 25" (Greek Nu + omicron); accept "No 25", "νο25" or "25".
+function normaliseCode(code: string) {
+  const c = code.trim()
+  const num = c.match(/^(?:[νnΝN][οoΟO]\.?\s*)?(\d+)$/u)
+  if (num) return `Νο ${num[1]}`
+  return c.toUpperCase()
 }
 
 export function buildServer(supabase: Client, userId: string) {
@@ -74,7 +92,7 @@ export function buildServer(supabase: Client, userId: string) {
   }
 
   const outfitSelect =
-    'id, name, kind, occasion, note, created_by, is_favourite, last_worn_on, outfit_items(position, items(id, name, category, owner_id))'
+    'id, name, kind, occasion, note, created_by, is_favourite, last_worn_on, outfit_items(position, items(id, catalog_code, name, category, status, owner_id))'
 
   // ---------------------------------------------------------------- read tools
 
@@ -85,23 +103,34 @@ export function buildServer(supabase: Client, userId: string) {
       description:
         'Find pieces of clothing by owner, category, colour, season or free text. Returns each piece with its written description. Call with no arguments to list everything.',
       inputSchema: z.object({
-        text: z.string().optional().describe('Words to look for in the name, description or material'),
+        text: z.string().optional().describe('Words to look for in the name, description, material or notes (Greek)'),
+        code: z.string().optional().describe('Catalogue number, e.g. "Νο 25", "25" or "Π1"'),
+        status: z.enum(STATUSES).optional().describe('Only pieces with this status'),
+        include_all: z
+          .boolean()
+          .optional()
+          .describe('Also return pieces out of rotation (mementos, repair, to confirm, leaving). Default false'),
         owner: z.enum(['me', 'partner', 'shared', 'any']).optional().describe('Whose pieces; default any'),
         category: z.enum(CATEGORIES).optional(),
         colour: z.string().optional().describe('A colour word, e.g. "navy"'),
         season: z.enum(SEASONS).optional(),
-        limit: z.number().int().min(1).max(300).optional().describe('Default 150'),
+        limit: z.number().int().min(1).max(400).optional().describe('Default 300'),
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async ({ text, owner: whose, category, colour, season, limit }) => {
+    async ({ text, code, status, include_all, owner: whose, category, colour, season, limit }) => {
       const ms = await members()
       let q = supabase
         .from('items')
-        .select('id, name, category, colours, material, seasons, formality, fit, tags, description, owner_id, last_worn_on')
+        .select(
+          'id, catalog_code, name, category, section, status, notes, colours, material, seasons, formality, fit, tags, description, owner_id, last_worn_on',
+        )
         .order('category')
         .order('name')
-        .limit(limit ?? 150)
+        .limit(limit ?? 300)
+      if (code) q = q.eq('catalog_code', normaliseCode(code))
+      if (status) q = q.eq('status', status)
+      else if (!include_all && !code) q = q.eq('in_rotation', true)
       if (category) q = q.eq('category', category)
       if (colour) q = q.contains('colours', [colour.trim().toLowerCase()])
       if (season) q = q.contains('seasons', [season])
@@ -109,7 +138,7 @@ export function buildServer(supabase: Client, userId: string) {
       if (whose === 'shared') q = q.is('owner_id', null)
       if (whose === 'partner') q = q.neq('owner_id', userId)
       const words = text?.replace(/[%,()*]/g, ' ').trim()
-      if (words) q = q.or(`name.ilike.%${words}%,description.ilike.%${words}%,material.ilike.%${words}%`)
+      if (words) q = q.or(`name.ilike.%${words}%,description.ilike.%${words}%,material.ilike.%${words}%,notes.ilike.%${words}%`)
       const { data, error } = await q
       if (error) return fail(error.message)
       return ok(data.map(({ owner_id, ...item }) => ({ ...item, owner: owner(owner_id, ms) })))
@@ -335,6 +364,8 @@ export function buildServer(supabase: Client, userId: string) {
         name: z.string().min(1).max(80).describe('Short, memorable name, e.g. "Sunday Linen Shirt"'),
         owner: z.enum(['me', 'partner', 'shared']).describe('Whose piece it is; "me" is the person you are talking to'),
         ...details,
+        status: z.enum(STATUSES).optional().describe('Default keep'),
+        notes: z.string().max(300).optional().describe('Short practical note in Greek, if the user gives one'),
         photo: chatFile.optional(),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
@@ -375,7 +406,7 @@ export function buildServer(supabase: Client, userId: string) {
       }
       const { data } = await supabase
         .from('items')
-        .select('id, name, category, colours, material, seasons, formality, fit, tags, description')
+        .select('id, name, category, status, notes, colours, material, seasons, formality, fit, tags, description')
         .eq('id', item.id)
         .single()
       return ok({ ...data, owner: whose, photo: photoNote })
@@ -400,6 +431,8 @@ export function buildServer(supabase: Client, userId: string) {
         fit: details.fit.optional(),
         tags: details.tags.optional(),
         description: details.description.optional(),
+        status: z.enum(STATUSES).optional(),
+        notes: z.string().max(300).optional(),
         photo: chatFile.optional(),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -439,7 +472,7 @@ export function buildServer(supabase: Client, userId: string) {
         .from('items')
         .update(patch)
         .eq('id', id)
-        .select('id, name, category, colours, material, seasons, formality, fit, tags, description, owner_id')
+        .select('id, catalog_code, name, category, status, notes, colours, material, seasons, formality, fit, tags, description, owner_id')
         .single()
       if (updateError) return fail(updateError.message)
       const { owner_id, ...rest } = data

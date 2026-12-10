@@ -9,9 +9,12 @@
     "build": "npm --prefix web run build",
     "db:push": "supabase db push --remote",
     "functions:deploy": "supabase functions deploy mcp",
-    "types": "supabase gen types typescript --remote > supabase/functions/_shared/database.types.ts"
+    "types": "supabase gen types typescript --remote > supabase/functions/_shared/database.types.ts",
+    "import:catalogs": "node --env-file=.env scripts/import-catalogs.mjs",
+    "import:check": "node scripts/import-catalogs.mjs --dry-run"
   },
   "devDependencies": {
-    "supabase": "^3.6.0"
+    "supabase": "^3.6.0",
+    "@supabase/supabase-js": "^2.120.0"
   }
 }
