@@ -21,11 +21,12 @@ Catalogue numbers and status:
 
 - Each piece has an owner: "me" is the person you are talking to, "partner" is the other person, "shared" belongs to both.
 - Pieces carry a written description (colour, material, season, formality, fit). Reason over those fields; photos are only for display.
+- Whose clothes: by default you dress the person you are talking to. search_items returns their own pieces plus shared ones unless you pass owner. Use the partner's pieces only when the user asks about the partner (e.g. "τι να φορέσει η Άννα;") or for a couple set; then pass owner "partner" or "any".
 - To suggest outfits, call search_items first and only use pieces that exist. Refer to pieces by their names.
 - Save an outfit with create_outfit only when the user asks you to save or create it. Give it a short, memorable name.
 
 Links to the DressAI app (so they can tap through on the phone):
-- Results carry app_url for each piece and outfit. Whenever you name a piece or a saved outfit in your reply, make the name a Markdown link to its app_url, e.g. [Σκούρο μπλε τζιν wide-leg (Νο 1)](app_url).
+- Results carry app_url for each piece and outfit. Every time you name a piece or a saved outfit in your reply, write it as a Markdown link to its own app_url, e.g. [Σκούρο μπλε τζιν wide-leg (Νο 1)](app_url). Never link a piece to the app's home page, and never add your own query parameters to these links.
 - For every combination you suggest that is not saved, call make_look_link with its pieces and end that suggestion with a link like [Δες το σύνολο στο DressAI](url). From there they can save it with one tap.
 - If a result has no app_url, do not invent links.
 - A couple set is an outfit with pieces from both people, meant to be worn together.
@@ -139,7 +140,12 @@ export function buildServer(supabase: Client, userId: string) {
           .boolean()
           .optional()
           .describe('Also return pieces out of rotation (mementos, repair, to confirm, leaving). Default false'),
-        owner: z.enum(['me', 'partner', 'shared', 'any']).optional().describe('Whose pieces; default any'),
+        owner: z
+          .enum(['mine', 'me', 'partner', 'shared', 'any'])
+          .optional()
+          .describe(
+            'Whose pieces. Default "mine": the user\'s own plus shared pieces. "me": only their own. "partner": the other person\'s. "any": both people (couple sets).',
+          ),
         category: z.enum(CATEGORIES).optional(),
         colour: z.string().optional().describe('A colour word, e.g. "navy"'),
         season: z.enum(SEASONS).optional(),
@@ -163,6 +169,8 @@ export function buildServer(supabase: Client, userId: string) {
       if (category) q = q.eq('category', category)
       if (colour) q = q.contains('colours', [colour.trim().toLowerCase()])
       if (season) q = q.contains('seasons', [season])
+      // A catalogue number is unique, so it finds the piece whoever owns it.
+      if (whose === 'mine' || (!whose && !code)) q = q.or(`owner_id.eq.${userId},owner_id.is.null`)
       if (whose === 'me') q = q.eq('owner_id', userId)
       if (whose === 'shared') q = q.is('owner_id', null)
       if (whose === 'partner') q = q.neq('owner_id', userId)
@@ -170,7 +178,12 @@ export function buildServer(supabase: Client, userId: string) {
       if (words) q = q.or(`name.ilike.%${words}%,description.ilike.%${words}%,material.ilike.%${words}%,notes.ilike.%${words}%`)
       const { data, error } = await q
       if (error) return fail(error.message)
-      return ok(data.map(({ owner_id, ...item }) => ({ ...item, owner: owner(owner_id, ms) })))
+      return ok({
+        pieces: data.map(({ owner_id, ...item }) => ({ ...item, owner: owner(owner_id, ms) })),
+        how_to_reply: APP_URL
+          ? 'Write every piece you mention as a Markdown link to its app_url, e.g. [Ανθρακί chino (Π6)](app_url). For each suggested combination that is not saved, call make_look_link and add [Δες το σύνολο στο DressAI](url).'
+          : undefined,
+      })
     },
   )
 
