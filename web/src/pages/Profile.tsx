@@ -4,6 +4,9 @@ import { useSession } from '../lib/session'
 import { CHATGPT_APP_NAME } from '../lib/chatgpt'
 import { MCP_URL, supabase } from '../lib/supabase'
 
+// The plugin's page in ChatGPT, where its Refresh button is.
+const PLUGIN_URL = 'https://chatgpt.com/plugins?search=Dress-ai'
+
 export default function Profile() {
   const { household, members, me, session } = useSession()
   const [copied, setCopied] = useState<string | null>(null)
@@ -53,6 +56,31 @@ export default function Profile() {
           <SecondaryButton type="button" onClick={() => copy(MCP_URL, 'url')} className="h-11 text-sm">
             {copied === 'url' ? 'Αντιγράφηκε' : 'Αντιγραφή URL'}
           </SecondaryButton>
+        </section>
+
+        <section aria-labelledby="refresh-plugin" className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-[var(--shadow-card)]">
+          <h2 id="refresh-plugin" className="m-0 text-[15px] font-semibold">
+            Ανανέωση του plugin στο ChatGPT
+          </h2>
+          <p className="m-0 text-sm leading-[21px] text-muted">
+            Όταν αλλάζουν τα εργαλεία ή οι οδηγίες του {CHATGPT_APP_NAME}, το ChatGPT κρατά την παλιά έκδοση μέχρι να το
+            ανανεώσεις. Ο καθένας από εσάς το κάνει στον δικό του λογαριασμό.
+          </p>
+          <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-sm leading-[21px] text-[#3A3840]">
+            <li>Άνοιξε το plugin στο ChatGPT (στον browser) με το κουμπί παρακάτω.</li>
+            <li>Πάτα το {CHATGPT_APP_NAME} και μετά Manage, αν υπάρχει.</li>
+            <li>Πάτα Refresh (ή Refresh tools) και έλεγξε ότι η λίστα εργαλείων ενημερώθηκε.</li>
+            <li>Ξεκίνα νέα συζήτηση. Οι ανοιχτές συζητήσεις συνεχίζουν με την παλιά έκδοση.</li>
+          </ol>
+          <a
+            href={PLUGIN_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-[#DDD9D3] bg-white text-sm font-semibold text-ink no-underline hover:bg-chip"
+          >
+            Άνοιγμα του plugin στο ChatGPT
+            <span aria-hidden="true">↗</span>
+          </a>
         </section>
 
         <SecondaryButton type="button" onClick={() => supabase.auth.signOut()}>
