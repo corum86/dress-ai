@@ -16,16 +16,16 @@ export default function Profile() {
 
   return (
     <Screen tabs>
-      <div className="flex flex-col gap-5 px-5 pt-5">
+      <div className="flex flex-col gap-5 px-5 pt-5 md:max-w-2xl">
         <PageTitle>Προφίλ</PageTitle>
 
-        <section className="flex flex-col gap-1 rounded-2xl bg-white p-4">
+        <section className="flex flex-col gap-1 rounded-2xl bg-white p-4 shadow-[var(--shadow-card)]">
           <span className="text-xs text-muted">Συνδεδεμένος/η ως</span>
           <span className="text-[15px] font-semibold">{me?.display_name}</span>
           <span className="text-sm text-muted">{session?.user.email}</span>
         </section>
 
-        <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
+        <section className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-[var(--shadow-card)]">
           <div className="flex flex-col gap-1">
             <span className="text-xs text-muted">Γκαρνταρόμπα</span>
             <span className="text-[15px] font-semibold">{household?.name}</span>

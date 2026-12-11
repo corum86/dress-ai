@@ -87,9 +87,9 @@ export default function ItemDetail() {
   return (
     <Screen>
       <TopBar title={item.catalog_code ?? 'Κομμάτι'} back="/" />
-      <div className="flex flex-col gap-5 px-5">
+      <div className="detail-grid flex flex-col gap-5 px-5">
         <div className="relative">
-          <ItemPhoto path={item.photo_path} category={item.category} alt={item.name} className="h-80 rounded-3xl" iconSize={160} />
+          <ItemPhoto path={item.photo_path} category={item.category} alt={item.name} className="h-80 rounded-3xl shadow-[var(--shadow-card)] md:h-[30rem] lg:h-[36rem]" iconSize={160} />
           <span className="absolute left-3.5 top-3.5 rounded-full bg-white/90 px-2.5 py-1 text-[13px] font-medium">
             {ownerName(item.owner_id, members)}
           </span>
@@ -105,7 +105,7 @@ export default function ItemDetail() {
             onChange={(e) => setName(e.target.value)}
             onBlur={saveName}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-            className="h-13 w-full rounded-xl border border-[#DDD9D3] bg-white px-3.5 font-display text-[19px] font-semibold outline-none focus:border-plum"
+            className="h-13 w-full rounded-xl border border-[#DDD9D3] bg-white px-3.5 text-[18px] font-semibold outline-none focus:border-plum"
           />
         </div>
 
@@ -118,7 +118,7 @@ export default function ItemDetail() {
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-x-3.5 gap-y-4 rounded-2xl bg-white p-4">
+        <div className="grid grid-cols-2 gap-x-3.5 gap-y-4 rounded-2xl bg-white p-4 shadow-[var(--shadow-card)]">
           <Detail label="Χρώμα">{list(item.colours)}</Detail>
           <Detail label="Υλικό">{item.material}</Detail>
           <Detail label="Εποχή">{list(item.seasons, SEASON_LABEL)}</Detail>
@@ -127,7 +127,7 @@ export default function ItemDetail() {
           <Detail label="Φορέθηκε τελευταία">{shortDate(item.last_worn_on)}</Detail>
         </div>
 
-        <div className="flex flex-col gap-3 rounded-2xl bg-white p-4">
+        <div className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-[var(--shadow-card)]">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="piece-status" className="text-xs text-muted">
               Κατάσταση
@@ -195,7 +195,7 @@ export default function ItemDetail() {
             {outfits.length === 1 ? 'Σε 1 σύνολο' : `Σε ${outfits.length} σύνολα`}
           </h2>
           {outfits.length > 0 && (
-            <div className="flex flex-col overflow-hidden rounded-2xl bg-white">
+            <div className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-card)]">
               {outfits.map((o) => (
                 <Link
                   key={o.id}

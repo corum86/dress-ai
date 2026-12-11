@@ -11,7 +11,8 @@ supabase/
   migrations/                 tables, row-level security, storage policies
   functions/mcp/              MCP server: search_items, get_item, list_outfits, get_outfit,
                               add_item, update_item_details, create_outfit, rename_item,
-                              rename_outfit, set_outfit_items
+                              rename_outfit, set_outfit_items, make_look_link,
+                              get_calendar, plan_outfits, remove_from_calendar
   functions/_shared/          database types
 ```
 
@@ -83,7 +84,10 @@ npm run functions:deploy
 ```
 
 `APP_URL` is where ChatGPT's links point: names of pieces and outfits in its replies open them in DressAI, and
-suggested looks open `/look`, where one tap saves them as an outfit.
+suggested looks open `/look`, where one tap saves them as an outfit. A planned week opens `/calendar`.
+
+The weekly calendar counts "today" in each person's own time zone, which the app saves from their device when it
+opens. Until someone has opened the app, `APP_TIME_ZONE` (e.g. `Europe/Berlin`, default UTC) is used.
 
 No API keys needed: ChatGPT itself looks at the photos and writes the details (step 7).
 

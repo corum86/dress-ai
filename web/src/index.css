@@ -1,10 +1,11 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: Inter, system-ui, sans-serif;
-  --font-display: "Space Grotesk", Inter, sans-serif;
+  --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
+  --font-display: "Noto Serif Display", Georgia, serif;
 
-  --color-ground: #f5f4f1;
+  --color-ground: #f6f3ef;
+  --color-surface: #ffffff;
   --color-ink: #1b1a1f;
   --color-muted: #5e5b66;
   --color-line: #e2dfda;
@@ -12,6 +13,8 @@
   --color-plum: #7a2e5c;
   --color-plum-dark: #5c2245;
   --color-plum-soft: #f4ebf0;
+  --shadow-card: 0 1px 2px rgb(27 26 31 / 0.04), 0 6px 20px rgb(27 26 31 / 0.05);
+  --shadow-lift: 0 2px 4px rgb(27 26 31 / 0.06), 0 14px 32px rgb(27 26 31 / 0.1);
 }
 
 html,
@@ -33,4 +36,25 @@ body {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Detail pages on wide screens: photo sticky on the left, everything else on the right. */
+@media (min-width: 64rem) {
+  .detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 2.5rem;
+    row-gap: 0;
+    align-items: start;
+  }
+  .detail-grid > * {
+    grid-column: 2;
+    margin-bottom: 1.25rem;
+  }
+  .detail-grid > :first-child {
+    grid-column: 1;
+    grid-row: 1 / span 30;
+    position: sticky;
+    top: 1.5rem;
+  }
 }

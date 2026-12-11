@@ -4,12 +4,13 @@ import { AskChatGpt } from '../components/AskChatGpt'
 import { ItemPhoto } from '../components/ItemPhoto'
 import { SearchIcon } from '../components/Icons'
 import { useToast } from '../components/Toast'
-import { ErrorNote, FilterChips, Loading, PageTitle, Screen, Segmented, StatusBadge } from '../components/ui'
+import { Brand, ErrorNote, FilterChips, Loading, PageTitle, Screen, Segmented, StatusBadge } from '../components/ui'
 import { wardrobeSuggestions } from '../lib/chatgpt'
 import { CATEGORIES } from '../lib/constants'
-import { CATEGORY_LABEL } from '../lib/labels'
+import { CATEGORY_LABEL, STATUS_LABEL } from '../lib/labels'
 import { prefetchPhotoUrls } from '../lib/photos'
 import { useLiveChanges } from '../lib/realtime'
+import { matchScore, queryTokens, type SearchIndex, searchIndex } from '../lib/search'
 import { ownerName, useSession } from '../lib/session'
 import { type Item, supabase } from '../lib/supabase'
 
@@ -65,31 +66,59 @@ export default function Wardrobe() {
   const people = [...members].sort((a) => (a.user_id === session?.user.id ? -1 : 1))
   const ownerOptions = [...people.map((m) => ({ value: m.user_id, label: m.display_name })), { value: 'all', label: 'Και οι δύο' }]
 
+  // Search words per piece, built once per load rather than on every keystroke.
+  const indexes = useMemo(() => {
+    const map = new Map<string, SearchIndex>()
+    for (const i of items ?? []) {
+      map.set(
+        i.id,
+        searchIndex([
+          { value: i.catalog_code, weight: 3, code: true },
+          { value: i.name, weight: 3 },
+          { value: i.colours, weight: 2 },
+          { value: [CATEGORY_LABEL[i.category] ?? '', STATUS_LABEL[i.status] ?? ''], weight: 1.5 },
+          { value: [...i.tags, i.material ?? '', i.section ?? ''], weight: 1.5 },
+          { value: [i.description ?? '', i.notes ?? ''] },
+        ]),
+      )
+    }
+    return map
+  }, [items])
+
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const words = queryTokens(query)
     const statusMatch = STATUS_FILTERS.find((f) => f.value === status)!.match
-    return (items ?? [])
+    const scored = (items ?? [])
       .filter((i) => {
         if (owner !== 'all' && i.owner_id !== owner && i.owner_id !== null) return false
         if (category !== 'all' && i.category !== category) return false
-        if (!statusMatch(i)) return false
-        if (!q) return true
-        return [i.name, i.catalog_code, i.description, i.material, i.notes, i.section, ...i.colours, ...i.tags].some((v) =>
-          v?.toLowerCase().includes(q),
-        )
+        return statusMatch(i)
       })
-      .sort(byCode)
-  }, [items, owner, category, status, query])
+      .map((item) => ({ item, score: words.length ? matchScore(indexes.get(item.id) ?? [], words) : 0 }))
+      .filter((r) => !words.length || r.score > 0)
+    // Best match first while searching; catalogue order otherwise and between equal matches.
+    return scored.sort((a, b) => b.score - a.score || byCode(a.item, b.item)).map((r) => r.item)
+  }, [items, indexes, owner, category, status, query])
 
   // Only offer categories that have pieces
   const usedCategories = CATEGORIES.filter((c) => (items ?? []).some((i) => i.category === c))
 
   return (
     <Screen tabs>
-      <div className="flex flex-col gap-3.5 px-5 pb-3.5 pt-5">
-        <PageTitle action={<AskChatGpt compact suggestions={wardrobeSuggestions()} />}>Γκαρνταρόμπα</PageTitle>
-        {people.length > 1 && <Segmented label="Ποιανού τα ρούχα" options={ownerOptions} value={owner} onChange={setOwner} />}
-        <div className="relative">
+      <div className="flex flex-col gap-3.5 px-5 pb-4 pt-5 md:gap-4 md:pb-6">
+        <PageTitle action={<AskChatGpt compact suggestions={wardrobeSuggestions()} />}>
+          <span className="md:hidden">
+            <Brand />
+          </span>
+          <span className="hidden md:inline">Γκαρνταρόμπα</span>
+        </PageTitle>
+        <div className="flex flex-col gap-3.5 md:flex-row md:items-center md:gap-4">
+        {people.length > 1 && (
+          <div className="md:w-96 md:flex-none">
+            <Segmented label="Ποιανού τα ρούχα" options={ownerOptions} value={owner} onChange={setOwner} />
+          </div>
+        )}
+        <div className="relative md:flex-1">
           <label htmlFor="search" className="sr-only">
             Αναζήτηση
           </label>
@@ -100,8 +129,9 @@ export default function Wardrobe() {
             placeholder="Όνομα, χρώμα, αριθμός (π.χ. Νο 25)"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="h-11 w-full rounded-xl border border-line bg-white pl-11 pr-3.5 text-[15px] outline-none focus:border-plum"
+            className="h-11 w-full rounded-xl border border-line bg-white pl-11 pr-3.5 text-[15px] outline-none focus:border-plum md:h-13 md:rounded-2xl"
           />
+        </div>
         </div>
         <FilterChips
           label="Κατηγορία"
@@ -121,7 +151,7 @@ export default function Wardrobe() {
         {error && <ErrorNote>{error}</ErrorNote>}
         {!items && <Loading />}
         {items && items.length === 0 && (
-          <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 text-center">
+          <div className="flex flex-col items-center gap-3 rounded-3xl bg-white p-10 text-center shadow-[var(--shadow-card)]">
             <p className="m-0 font-display text-lg font-semibold">Δεν υπάρχει τίποτα ακόμη</p>
             <p className="m-0 text-sm text-muted">Πρόσθεσε το πρώτο κομμάτι με το κουμπί + παρακάτω.</p>
           </div>
@@ -134,23 +164,28 @@ export default function Wardrobe() {
         {items && items.length > 0 && shown.length === 0 && (
           <p className="text-center text-sm text-muted">Κανένα κομμάτι δεν ταιριάζει με τα φίλτρα.</p>
         )}
-        <div className="grid grid-cols-2 gap-x-3.5 gap-y-4">
+        <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-7 2xl:grid-cols-5">
           {shown.map((item) => (
-            <Link key={item.id} to={`/items/${item.id}`} className="flex flex-col gap-2 text-ink no-underline">
-              <div className="relative">
-                <ItemPhoto path={item.photo_path} category={item.category} alt={item.name} className="h-44 rounded-2xl" />
-                <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium">
+            <Link key={item.id} to={`/items/${item.id}`} className="group flex flex-col gap-2.5 text-ink no-underline">
+              <div className="relative overflow-hidden rounded-[20px] shadow-[var(--shadow-card)] transition-shadow duration-200 group-hover:shadow-[var(--shadow-lift)]">
+                <ItemPhoto
+                  path={item.photo_path}
+                  category={item.category}
+                  alt={item.name}
+                  className="aspect-[3/4] w-full transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+                <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium backdrop-blur">
                   {ownerName(item.owner_id, members)}
                 </span>
                 {item.catalog_code && (
-                  <span className="absolute right-2.5 top-2.5 rounded-full bg-ink/80 px-2 py-1 text-xs font-semibold text-white">
+                  <span className="absolute right-2.5 top-2.5 rounded-full bg-ink/75 px-2 py-1 text-xs font-semibold text-white backdrop-blur">
                     {item.catalog_code}
                   </span>
                 )}
                 {item.status !== 'keep' && <StatusBadge status={item.status} className="absolute bottom-2.5 left-2.5" />}
               </div>
               <div className="flex flex-col gap-0.5 px-0.5">
-                <span className="line-clamp-2 text-[15px] font-semibold leading-5">{item.name}</span>
+                <span className="line-clamp-2 text-[15px] font-semibold leading-5 group-hover:text-plum">{item.name}</span>
                 <span className="text-[13px] leading-[18px] text-muted">{CATEGORY_LABEL[item.category]}</span>
               </div>
             </Link>

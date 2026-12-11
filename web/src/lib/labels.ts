@@ -64,3 +64,4 @@ export function shortDate(iso: string | null) {
 }
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+

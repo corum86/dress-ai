@@ -84,10 +84,10 @@ export default function OutfitDetail() {
           </button>
         }
       />
-      <div className="flex flex-col gap-5 px-5">
+      <div className="detail-grid flex flex-col gap-5 px-5">
         <div aria-hidden="true" className="grid grid-cols-2 gap-2.5">
           {pieces.slice(0, 4).map((p) => (
-            <ItemPhoto key={p.id} path={p.photo_path} category={p.category} alt="" className="h-38 rounded-2xl" iconSize={88} />
+            <ItemPhoto key={p.id} path={p.photo_path} category={p.category} alt="" className="h-38 rounded-2xl md:h-56 lg:h-64" iconSize={88} />
           ))}
         </div>
 
@@ -101,7 +101,7 @@ export default function OutfitDetail() {
             onChange={(e) => setName(e.target.value)}
             onBlur={() => name.trim() && name !== outfit.name && update({ name: name.trim() })}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-            className="h-13 w-full rounded-xl border border-[#DDD9D3] bg-white px-3.5 font-display text-[19px] font-semibold outline-none focus:border-plum"
+            className="h-13 w-full rounded-xl border border-[#DDD9D3] bg-white px-3.5 text-[18px] font-semibold outline-none focus:border-plum"
           />
           <div className="flex items-center gap-2 pt-1">
             {outfit.created_by === 'chatgpt' ? (
@@ -127,7 +127,7 @@ export default function OutfitDetail() {
 
         <div className="flex flex-col gap-2.5">
           <h2 className="m-0 font-display text-lg font-semibold">Κομμάτια · {pieces.length}</h2>
-          <div className="flex flex-col overflow-hidden rounded-2xl bg-white">
+          <div className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-card)]">
             {pieces.map((p) => (
               <Link
                 key={p.id}

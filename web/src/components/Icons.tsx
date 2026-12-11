@@ -54,3 +54,9 @@ export const CameraIcon = ({ className }: P) => (
     <circle cx="12" cy="13" r="3.2" />
   </svg>
 )
+export const CalendarIcon = ({ className }: P) => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" className={className} {...base}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+    <path d="M3.5 10H20.5 M8 3V7 M16 3V7" />
+  </svg>
+)

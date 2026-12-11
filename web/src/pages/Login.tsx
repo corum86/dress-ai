@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { ErrorNote, Field, PrimaryButton, Screen } from '../components/ui'
+import { Brand, ErrorNote, Field, PrimaryButton, Screen } from '../components/ui'
 import { safeNext, useSession } from '../lib/session'
 import { supabase } from '../lib/supabase'
 
@@ -45,7 +45,9 @@ export default function Login() {
     <Screen>
       <form onSubmit={submit} className="flex flex-1 flex-col justify-center gap-5 px-6">
         <div className="flex flex-col gap-2">
-          <h1 className="m-0 font-display text-4xl font-semibold tracking-tight">DressAI</h1>
+          <h1 className="m-0 text-[44px] leading-none">
+            <Brand />
+          </h1>
           <p className="m-0 text-[15px] text-muted">
             {mode === 'sign-in' ? 'Συνδέσου στην κοινή σας γκαρνταρόμπα.' : 'Δημιούργησε τον λογαριασμό σου.'}
           </p>

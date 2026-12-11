@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { supabase } from './supabase'
 
-type Table = 'items' | 'outfits' | 'outfit_items'
+type Table = 'items' | 'outfits' | 'outfit_items' | 'calendar_entries'
 
 export type LiveChange = {
   table: Table

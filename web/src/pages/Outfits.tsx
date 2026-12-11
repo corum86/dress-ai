@@ -93,11 +93,11 @@ export default function Outfits() {
           ]}
         />
       </div>
-      <div className="flex flex-col gap-3.5 px-5">
+      <div className="flex flex-col gap-3.5 px-5 md:grid md:grid-cols-2 md:gap-5 xl:grid-cols-3">
         {error && <ErrorNote>{error}</ErrorNote>}
         {!outfits && <Loading />}
         {outfits && shown.length === 0 && (
-          <div className="rounded-2xl bg-white p-6 text-center text-sm text-muted">
+          <div className="rounded-3xl bg-white p-8 text-center text-sm text-muted shadow-[var(--shadow-card)] md:col-span-full">
             Δεν υπάρχουν {kind === 'couple_set' ? 'σετ για δύο' : 'σύνολα'} ακόμη. Ζήτα ιδέες από το ChatGPT ή πάτα + για να φτιάξεις ένα.
           </div>
         )}
@@ -105,7 +105,7 @@ export default function Outfits() {
           const pieces = piecesOf(o)
           const owners = [...new Set(pieces.map((p) => ownerName(p.owner_id, members)))]
           return (
-            <Link key={o.id} to={`/outfits/${o.id}`} className="flex items-center gap-3.5 rounded-[18px] bg-white p-3 text-ink no-underline">
+            <Link key={o.id} to={`/outfits/${o.id}`} className="group flex items-center gap-3.5 rounded-[22px] bg-white p-3 text-ink no-underline shadow-[var(--shadow-card)] transition-shadow duration-200 hover:shadow-[var(--shadow-lift)]">
               <div aria-hidden="true" className="grid h-28 w-28 flex-none grid-cols-2 gap-1">
                 {[0, 1, 2, 3].map((n) =>
                   pieces[n] ? (
@@ -121,7 +121,7 @@ export default function Outfits() {
                 ) : (
                   <span className="rounded-full bg-chip px-2 py-0.5 text-xs font-semibold text-[#3A3840]">Δικό σας</span>
                 )}
-                <span className="font-display text-lg font-semibold leading-[23px]">{o.name}</span>
+                <span className="text-[17px] font-semibold leading-[22px] group-hover:text-plum">{o.name}</span>
                 <span className="text-[13px] text-muted">
                   {pieces.length} {pieces.length === 1 ? 'κομμάτι' : 'κομμάτια'} · {owners.join(' + ')}
                 </span>

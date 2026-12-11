@@ -50,6 +50,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const { data: h } = await supabase.from('households').select('*').eq('id', mine.household_id).single()
       setHousehold(h)
       setMembers((rows ?? []).filter((m) => m.household_id === mine.household_id))
+      // ChatGPT's calendar counts "today" in this person's time zone; keep it in step with the device.
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+      if (zone && zone !== mine.time_zone) {
+        supabase
+          .from('household_members')
+          .update({ time_zone: zone })
+          .eq('household_id', mine.household_id)
+          .eq('user_id', userId)
+          .then(({ error }) => error && console.warn('Could not save the time zone', error.message))
+      }
     }
     setLoadedFor(userId)
   }, [userId])

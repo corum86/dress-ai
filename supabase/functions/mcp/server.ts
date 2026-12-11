@@ -3,6 +3,7 @@ import type { SupabaseContext } from '@supabase/server'
 import { z } from 'zod'
 import { CATEGORIES, FORMALITIES, SEASONS, STATUSES } from '../_shared/constants.ts'
 import type { Database } from '../_shared/database.types.ts'
+import { matchScore, queryTokens, searchIndex } from '../_shared/search.ts'
 
 type Client = SupabaseContext<Database>['supabase']
 
@@ -35,7 +36,15 @@ Adding and describing pieces from photos:
 - When the user sends a photo of a new piece and asks to add it, look at it closely and call add_item with the photo attached and every detail filled in. Check with search_items first that it is not already in the wardrobe.
 - When the user sends a photo of a piece that is already in the wardrobe (for example one added in the app without details), call update_item_details with its id, the details, and the photo if it has none yet.
 - Colours are plain lowercase words, main colour first. Seasons are spring, summer, autumn, winter. The description is two sentences a stylist would write: what the piece is, and what it pairs well with.
-- If the user does not give a name, suggest a short, memorable one (e.g. "Sunday Linen Shirt") and use it.`
+- If the user does not give a name, suggest a short, memorable one (e.g. "Sunday Linen Shirt") and use it.
+
+Weekly outfit calendar (the "Εβδομάδα" tab in the app):
+- get_calendar shows what is planned for a week (Monday to Sunday by default, this week if no date is given). Check it before planning so you do not repeat outfits or overwrite plans the user made.
+- When the user asks you to plan their week (or some days), call plan_outfits once with one entry per day. Each entry uses a saved outfit_id, or item_ids for a new combination (it is saved as an outfit automatically; give it a name). Planning a day again for the same person replaces what was there.
+- Each day has one plan per person ("me", "partner") and one for both ("both", a couple set). Plan only for the person you are talking to unless they ask for the partner or for both.
+- Vary the outfits across the week, match each day's occasion and weather when the user gives them (or you can look them up), and put the reason in note, e.g. "Βροχή, 12°C · γραφείο".
+- Dates are YYYY-MM-DD in the user's local time; get_calendar tells you today's date and time zone. After planning, link the week with calendar_url, e.g. [Δες την εβδομάδα στο DressAI](calendar_url).
+- remove_from_calendar clears a day for one person.`
 
 // Public address of the DressAI web app (secret APP_URL), used for links in replies.
 const APP_URL = Deno.env.get('APP_URL')?.replace(/\/+$/, '') || null
@@ -48,6 +57,38 @@ function lookUrl(ids: string[], title?: string) {
   if (title) q.set('title', title)
   return `${APP_URL}/look?${q}`
 }
+const calendarUrl = (week: string) => (APP_URL ? `${APP_URL}/calendar?week=${week}` : null)
+
+// ---------------------------------------------------------------- calendar dates
+// Calendar days are plain dates (YYYY-MM-DD). "Today" is in the asker's time
+// zone, which the app saves from their device (household_members.time_zone);
+// the Edge Function itself runs in UTC. Fallback: secret APP_TIME_ZONE, then UTC.
+const FALLBACK_TIME_ZONE = Deno.env.get('APP_TIME_ZONE') || 'UTC'
+
+function validZone(zone: string | null | undefined) {
+  if (!zone) return null
+  try {
+    new Intl.DateTimeFormat('en-CA', { timeZone: zone })
+    return zone
+  } catch {
+    return null
+  }
+}
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
+  .refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)), 'Not a real date')
+
+const todayIn = (zone: string) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(new Date())
+const toUtc = (day: string) => new Date(`${day}T00:00:00Z`)
+const addDays = (day: string, n: number) => {
+  const d = toUtc(day)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+/** The Monday of the week the day falls in. */
+const mondayOf = (day: string) => addDays(day, -((toUtc(day).getUTCDay() + 6) % 7))
+const weekdayEl = (day: string) => toUtc(day).toLocaleDateString('el-GR', { weekday: 'long', timeZone: 'UTC' })
 
 // Adds app_url to every piece (has category) and outfit (has kind) in a result.
 function withLinks(value: unknown): unknown {
@@ -108,7 +149,7 @@ export function buildServer(supabase: Client, userId: string) {
   const server = new McpServer({ name: 'dress-ai', version: '0.1.0' }, { instructions: INSTRUCTIONS })
 
   async function members() {
-    const { data, error } = await supabase.from('household_members').select('household_id, user_id, display_name')
+    const { data, error } = await supabase.from('household_members').select('household_id, user_id, display_name, time_zone')
     if (error) throw new Error(error.message)
     return data
   }
@@ -133,7 +174,12 @@ export function buildServer(supabase: Client, userId: string) {
       description:
         'Find pieces of clothing by owner, category, colour, season or free text. Returns each piece with its written description. Call with no arguments to list everything.',
       inputSchema: z.object({
-        text: z.string().optional().describe('Words to look for in the name, description, material or notes (Greek)'),
+        text: z
+          .string()
+          .optional()
+          .describe(
+            'Words to look for in the name, colours, tags, material, description or notes. Every word must match; typos, case and accents are tolerated. Best matches come first.',
+          ),
         code: z.string().optional().describe('Catalogue number, e.g. "Νο 25", "25" or "Π1"'),
         status: z.enum(STATUSES).optional().describe('Only pieces with this status'),
         include_all: z
@@ -147,7 +193,7 @@ export function buildServer(supabase: Client, userId: string) {
             'Whose pieces. Default "mine": the user\'s own plus shared pieces. "me": only their own. "partner": the other person\'s. "any": both people (couple sets).',
           ),
         category: z.enum(CATEGORIES).optional(),
-        colour: z.string().optional().describe('A colour word, e.g. "navy"'),
+        colour: z.string().optional().describe('A colour word, e.g. "μπλε" (also finds "σκούρο μπλε"; case and accents are ignored)'),
         season: z.enum(SEASONS).optional(),
         limit: z.number().int().min(1).max(400).optional().describe('Default 300'),
       }),
@@ -162,24 +208,45 @@ export function buildServer(supabase: Client, userId: string) {
         )
         .order('category')
         .order('name')
-        .limit(limit ?? 300)
+      // Text and colour are matched below (fuzzy, see _shared/search.ts), so the limit comes after them.
+      const words = queryTokens(text ?? '')
+      const shade = queryTokens(colour ?? '')
+      q = q.limit(words.length || shade.length ? 2000 : (limit ?? 300))
       if (code) q = q.eq('catalog_code', normaliseCode(code))
       if (status) q = q.eq('status', status)
       else if (!include_all && !code) q = q.eq('in_rotation', true)
       if (category) q = q.eq('category', category)
-      if (colour) q = q.contains('colours', [colour.trim().toLowerCase()])
       if (season) q = q.contains('seasons', [season])
       // A catalogue number is unique, so it finds the piece whoever owns it.
       if (whose === 'mine' || (!whose && !code)) q = q.or(`owner_id.eq.${userId},owner_id.is.null`)
       if (whose === 'me') q = q.eq('owner_id', userId)
       if (whose === 'shared') q = q.is('owner_id', null)
       if (whose === 'partner') q = q.neq('owner_id', userId)
-      const words = text?.replace(/[%,()*]/g, ' ').trim()
-      if (words) q = q.or(`name.ilike.%${words}%,description.ilike.%${words}%,material.ilike.%${words}%,notes.ilike.%${words}%`)
       const { data, error } = await q
       if (error) return fail(error.message)
+      const found = data
+        .filter((i) => !shade.length || matchScore(searchIndex([{ value: i.colours }]), shade) > 0)
+        .map((item) => ({
+          item,
+          score: words.length
+            ? matchScore(
+                searchIndex([
+                  { value: item.catalog_code, weight: 3, code: true },
+                  { value: item.name, weight: 3 },
+                  { value: item.colours, weight: 2 },
+                  { value: [...item.tags, item.material ?? '', item.section ?? ''], weight: 1.5 },
+                  { value: [item.description ?? '', item.notes ?? ''] },
+                ]),
+                words,
+              )
+            : 0,
+        }))
+        .filter((r) => !words.length || r.score > 0)
+        .sort((a, b) => b.score - a.score) // stable: equal scores keep category/name order
+        .slice(0, limit ?? 300)
+        .map((r) => r.item)
       return ok({
-        pieces: data.map(({ owner_id, ...item }) => ({ ...item, owner: owner(owner_id, ms) })),
+        pieces: found.map(({ owner_id, ...item }) => ({ ...item, owner: owner(owner_id, ms) })),
         how_to_reply: APP_URL
           ? 'Write every piece you mention as a Markdown link to its app_url, e.g. [Ανθρακί chino (Π6)](app_url). For each suggested combination that is not saved, call make_look_link and add [Δες το σύνολο στο DressAI](url).'
           : undefined,
@@ -277,36 +344,43 @@ export function buildServer(supabase: Client, userId: string) {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     async ({ name, item_ids, occasion, note }) => {
-      let loaded
+      let outfitId
       try {
-        loaded = await loadPieces(item_ids)
+        outfitId = (await insertOutfit({ name, item_ids, occasion, note })).id
       } catch (e) {
         return fail((e as Error).message)
       }
-      const owners = new Set(loaded.pieces.map((p) => p.owner_id).filter(Boolean))
-      const { data: outfit, error } = await supabase
-        .from('outfits')
-        .insert({
-          household_id: loaded.householdId,
-          name,
-          occasion: occasion ?? null,
-          note: note ?? null,
-          kind: owners.size > 1 ? 'couple_set' : 'personal',
-          created_by: 'chatgpt',
-        })
-        .select('id')
-        .single()
-      if (error) return fail(error.message)
-      const rows = loaded.unique.map((item_id, position) => ({ outfit_id: outfit.id, item_id, position }))
-      const { error: linkError } = await supabase.from('outfit_items').insert(rows)
-      if (linkError) {
-        await supabase.from('outfits').delete().eq('id', outfit.id)
-        return fail(linkError.message)
-      }
-      const { data } = await supabase.from('outfits').select(outfitSelect).eq('id', outfit.id).single()
+      const { data } = await supabase.from('outfits').select(outfitSelect).eq('id', outfitId).single()
       return ok(data)
     },
   )
+
+  // Saves a new outfit from existing pieces; used by create_outfit and plan_outfits.
+  async function insertOutfit(o: { name: string; item_ids: string[]; occasion?: string; note?: string }) {
+    const loaded = await loadPieces(o.item_ids)
+    const owners = new Set(loaded.pieces.map((p) => p.owner_id).filter(Boolean))
+    const kind = owners.size > 1 ? 'couple_set' : 'personal'
+    const { data: outfit, error } = await supabase
+      .from('outfits')
+      .insert({
+        household_id: loaded.householdId,
+        name: o.name,
+        occasion: o.occasion ?? null,
+        note: o.note ?? null,
+        kind,
+        created_by: 'chatgpt',
+      })
+      .select('id')
+      .single()
+    if (error) throw new Error(error.message)
+    const rows = loaded.unique.map((item_id, position) => ({ outfit_id: outfit.id, item_id, position }))
+    const { error: linkError } = await supabase.from('outfit_items').insert(rows)
+    if (linkError) {
+      await supabase.from('outfits').delete().eq('id', outfit.id)
+      throw new Error(linkError.message)
+    }
+    return { id: outfit.id, kind, householdId: loaded.householdId }
+  }
 
   server.registerTool(
     'rename_item',
@@ -538,6 +612,197 @@ export function buildServer(supabase: Client, userId: string) {
       const url = lookUrl([...new Set(item_ids)], title)
       if (!url) return fail('APP_URL is not set on the server, so no link can be made')
       return { content: [{ type: 'text' as const, text: JSON.stringify({ url }) }] }
+    },
+  )
+
+  // ------------------------------------------------------------------ calendar
+
+  const forWhom = z
+    .enum(['me', 'partner', 'both'])
+    .describe('"me" is the person you are talking to, "partner" the other person, "both" a couple set worn together')
+
+  function wearerId(who: 'me' | 'partner' | 'both', ms: Members) {
+    return ownerId(who === 'both' ? 'shared' : who, ms)
+  }
+
+  function wearerLabel(id: string | null, ms: Members) {
+    if (!id) return 'both'
+    if (id === userId) return 'me'
+    return ms.find((m) => m.user_id === id)?.display_name ?? 'partner'
+  }
+
+  async function readCalendar(from: string, to: string, ms: Members) {
+    const { data, error } = await supabase
+      .from('calendar_entries')
+      .select(
+        'day, wearer_id, note, created_by, outfits(id, name, kind, occasion, note, outfit_items(position, items(id, catalog_code, name, category, status, owner_id)))',
+      )
+      .gte('day', from)
+      .lte('day', to)
+      .order('day')
+    if (error) throw new Error(error.message)
+    return data.map(({ day, wearer_id, outfits: outfit, ...entry }) => ({
+      date: day,
+      weekday: weekdayEl(day),
+      for: wearerLabel(wearer_id, ms),
+      ...entry,
+      outfit: outfit && {
+        id: outfit.id,
+        name: outfit.name,
+        kind: outfit.kind,
+        occasion: outfit.occasion,
+        note: outfit.note,
+        pieces: [...outfit.outfit_items]
+          .sort((a, b) => a.position - b.position)
+          .flatMap((oi) => (oi.items ? [{ ...oi.items, owner_id: undefined, owner: owner(oi.items.owner_id, ms) }] : [])),
+      },
+    }))
+  }
+
+  server.registerTool(
+    'get_calendar',
+    {
+      title: 'Read the outfit calendar',
+      description:
+        'What is planned to be worn, day by day. By default the current week, Monday to Sunday. Days with nothing planned are left out.',
+      inputSchema: z.object({
+        from: isoDate.optional().describe('First day, YYYY-MM-DD. Default: Monday of the current week'),
+        days: z.number().int().min(1).max(31).optional().describe('How many days from "from". Default 7'),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ from, days }) => {
+      const ms = await members()
+      const zone = validZone(ms.find((m) => m.user_id === userId)?.time_zone) ?? FALLBACK_TIME_ZONE
+      const today = todayIn(zone)
+      const start = from ?? mondayOf(today)
+      const end = addDays(start, (days ?? 7) - 1)
+      try {
+        return ok({
+          today,
+          time_zone: zone,
+          from: start,
+          to: end,
+          entries: await readCalendar(start, end, ms),
+          calendar_url: calendarUrl(mondayOf(start)),
+        })
+      } catch (e) {
+        return fail((e as Error).message)
+      }
+    },
+  )
+
+  server.registerTool(
+    'plan_outfits',
+    {
+      title: 'Plan outfits on the calendar',
+      description:
+        'Put outfits on days of the calendar, e.g. a whole week at once. Each entry uses a saved outfit (outfit_id) or a new combination of pieces (item_ids + name, saved as an outfit). A day already planned for the same person is replaced.',
+      inputSchema: z.object({
+        entries: z
+          .array(
+            z.object({
+              date: isoDate.describe('YYYY-MM-DD'),
+              for: forWhom.optional().describe('Default: "both" for a couple set, otherwise "me"'),
+              outfit_id: z.string().uuid().optional().describe('A saved outfit'),
+              item_ids: z.array(z.string().uuid()).min(1).max(12).optional().describe('Pieces of a new combination'),
+              name: z.string().min(1).max(80).optional().describe('Name for a new combination, in Greek'),
+              occasion: z.string().max(80).optional().describe('For a new combination, e.g. "Γραφείο"'),
+              note: z.string().max(300).optional().describe('Why this day: weather, plans, e.g. "Βροχή, 12°C · γραφείο"'),
+            }),
+          )
+          .min(1)
+          .max(31),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ entries }) => {
+      const ms = await members()
+      const me = ms.find((m) => m.user_id === userId)
+      if (!me) return fail('You are not part of a wardrobe yet; set one up in the app first')
+
+      const planned: string[] = []
+      const problems: string[] = []
+      for (const e of entries) {
+        try {
+          let outfit: { id: string; kind: string }
+          if (e.outfit_id && e.item_ids) throw new Error('give outfit_id or item_ids, not both')
+          if (e.outfit_id) {
+            const { data, error } = await supabase
+              .from('outfits')
+              .select('id, kind, household_id')
+              .eq('id', e.outfit_id)
+              .maybeSingle()
+            if (error) throw new Error(error.message)
+            if (!data || data.household_id !== me.household_id) throw new Error(`no outfit with id ${e.outfit_id}`)
+            outfit = data
+          } else if (e.item_ids) {
+            if (!e.name) throw new Error('a new combination needs a name')
+            const made = await insertOutfit({ name: e.name, item_ids: e.item_ids, occasion: e.occasion })
+            if (made.householdId !== me.household_id) throw new Error('pieces are not from your wardrobe')
+            outfit = made
+          } else {
+            throw new Error('give outfit_id or item_ids')
+          }
+
+          const who = e.for ?? (outfit.kind === 'couple_set' ? 'both' : 'me')
+          const wearer = wearerId(who, ms)
+          let clear = supabase.from('calendar_entries').delete().eq('household_id', me.household_id).eq('day', e.date)
+          clear = wearer ? clear.eq('wearer_id', wearer) : clear.is('wearer_id', null)
+          const { error: clearError } = await clear
+          if (clearError) throw new Error(clearError.message)
+          const { error } = await supabase.from('calendar_entries').insert({
+            household_id: me.household_id,
+            day: e.date,
+            wearer_id: wearer,
+            outfit_id: outfit.id,
+            note: e.note ?? null,
+            created_by: 'chatgpt',
+          })
+          if (error) throw new Error(error.message)
+          planned.push(e.date)
+        } catch (err) {
+          problems.push(`${e.date}: ${(err as Error).message}`)
+        }
+      }
+
+      if (!planned.length) return fail(`Nothing was planned. ${problems.join('; ')}`)
+      const sorted = [...planned].sort()
+      try {
+        return ok({
+          planned: planned.length,
+          problems: problems.length ? problems : undefined,
+          entries: await readCalendar(sorted[0], sorted[sorted.length - 1], ms),
+          calendar_url: calendarUrl(mondayOf(sorted[0])),
+        })
+      } catch (e) {
+        return fail((e as Error).message)
+      }
+    },
+  )
+
+  server.registerTool(
+    'remove_from_calendar',
+    {
+      title: 'Clear a day on the calendar',
+      description: 'Remove what is planned on a day for one person (or for both). The outfit itself stays saved.',
+      inputSchema: z.object({ date: isoDate.describe('YYYY-MM-DD'), for: forWhom.optional().describe('Default "me"') }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ date, for: who }) => {
+      const ms = await members()
+      let wearer: string | null
+      try {
+        wearer = wearerId(who ?? 'me', ms)
+      } catch (e) {
+        return fail((e as Error).message)
+      }
+      let q = supabase.from('calendar_entries').delete().eq('day', date)
+      q = wearer ? q.eq('wearer_id', wearer) : q.is('wearer_id', null)
+      const { data, error } = await q.select('id')
+      if (error) return fail(error.message)
+      if (!data.length) return fail(`Nothing was planned on ${date} for ${who ?? 'me'}`)
+      return ok({ removed: date, for: who ?? 'me', calendar_url: calendarUrl(mondayOf(date)) })
     },
   )
 

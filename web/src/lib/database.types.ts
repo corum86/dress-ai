@@ -22,9 +22,9 @@ export type Database = {
         Relationships: []
       }
       household_members: {
-        Row: { household_id: string; user_id: string; display_name: string; joined_at: string }
-        Insert: { household_id: string; user_id: string; display_name: string; joined_at?: string }
-        Update: { household_id?: string; user_id?: string; display_name?: string; joined_at?: string }
+        Row: { household_id: string; user_id: string; display_name: string; joined_at: string; time_zone: string | null }
+        Insert: { household_id: string; user_id: string; display_name: string; joined_at?: string; time_zone?: string | null }
+        Update: { household_id?: string; user_id?: string; display_name?: string; joined_at?: string; time_zone?: string | null }
         Relationships: [
           {
             foreignKeyName: 'household_members_household_id_fkey'
@@ -180,6 +180,57 @@ export type Database = {
             columns: ['item_id']
             isOneToOne: false
             referencedRelation: 'items'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      calendar_entries: {
+        Row: {
+          id: string
+          household_id: string
+          day: string
+          wearer_id: string | null
+          outfit_id: string
+          note: string | null
+          created_by: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          household_id: string
+          day: string
+          wearer_id?: string | null
+          outfit_id: string
+          note?: string | null
+          created_by?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          household_id?: string
+          day?: string
+          wearer_id?: string | null
+          outfit_id?: string
+          note?: string | null
+          created_by?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'calendar_entries_household_id_fkey'
+            columns: ['household_id']
+            isOneToOne: false
+            referencedRelation: 'households'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'calendar_entries_outfit_id_fkey'
+            columns: ['outfit_id']
+            isOneToOne: false
+            referencedRelation: 'outfits'
             referencedColumns: ['id']
           },
         ]

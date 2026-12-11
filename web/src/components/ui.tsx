@@ -1,21 +1,94 @@
 import type { ReactNode } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { STATUS_LABEL, STATUS_STYLE } from '../lib/labels'
-import { BackIcon, HangerIcon, LayersIcon, PersonIcon, PlusIcon } from './Icons'
+import { useSession } from '../lib/session'
+import { BackIcon, CalendarIcon, HangerIcon, LayersIcon, PersonIcon, PlusIcon } from './Icons'
 
-export function Screen({ children, tabs = false }: { children: ReactNode; tabs?: boolean }) {
+/** The DressAI wordmark. */
+export function Brand({ className = '' }: { className?: string }) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-ground">
-      <main className={`flex flex-1 flex-col ${tabs ? 'pb-28' : 'pb-10'}`}>{children}</main>
+    <span className={`font-display font-semibold tracking-tight ${className}`}>
+      Dress<span className="text-plum">AI</span>
+    </span>
+  )
+}
+
+/**
+ * Page shell. Inside the app (signed in, in a wardrobe) it adds the navigation:
+ * a bottom tab bar on phones (tab pages only) and a sidebar from tablet width up.
+ * Sign-in, setup and the ChatGPT consent screen stay a centred column.
+ */
+export function Screen({ children, tabs = false }: { children: ReactNode; tabs?: boolean }) {
+  const { household } = useSession()
+  const { pathname } = useLocation()
+  const inApp = !!household && !pathname.startsWith('/oauth') && pathname !== '/setup' && pathname !== '/login'
+
+  if (!inApp) {
+    return (
+      <div className="flex min-h-dvh w-full justify-center bg-ground md:items-center md:py-10">
+        <main className="flex w-full max-w-md flex-col pb-10 md:min-h-0 md:rounded-[28px] md:bg-surface md:px-4 md:py-10 md:shadow-[var(--shadow-card)]">
+          {children}
+        </main>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-dvh w-full bg-ground">
+      <SideNav />
+      <main className={`mx-auto flex w-full max-w-md flex-col md:max-w-none md:pl-64 ${tabs ? 'pb-28 md:pb-12' : 'pb-10 md:pb-12'}`}>
+        <div className="flex w-full flex-1 flex-col md:mx-auto md:max-w-6xl md:px-6 md:pt-4 md:*:px-0 lg:px-10">{children}</div>
+      </main>
       {tabs && <TabBar />}
     </div>
+  )
+}
+
+function SideLink({ to, label, icon }: { to: string; label: string; icon: ReactNode }) {
+  return (
+    <NavLink
+      to={to}
+      end={to === '/'}
+      className={({ isActive }) =>
+        `flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] no-underline transition-colors ${
+          isActive ? 'bg-plum-soft font-semibold text-plum' : 'font-medium text-ink hover:bg-chip'
+        }`
+      }
+    >
+      {icon}
+      {label}
+    </NavLink>
+  )
+}
+
+function SideNav() {
+  return (
+    <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col gap-8 border-r border-line bg-surface px-5 py-7 md:flex">
+      <Link to="/" className="px-3 text-ink no-underline" aria-label="DressAI, αρχική">
+        <Brand className="text-[28px]" />
+      </Link>
+      <nav aria-label="Κύρια πλοήγηση" className="flex flex-col gap-1">
+        <SideLink to="/" label="Γκαρνταρόμπα" icon={<HangerIcon className="h-5 w-5" />} />
+        <SideLink to="/outfits" label="Σύνολα" icon={<LayersIcon className="h-5 w-5" />} />
+        <SideLink to="/calendar" label="Εβδομάδα" icon={<CalendarIcon className="h-5 w-5" />} />
+        <SideLink to="/profile" label="Προφίλ" icon={<PersonIcon className="h-5 w-5" />} />
+      </nav>
+      <Link
+        to="/add"
+        className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-plum text-[15px] font-semibold text-white no-underline shadow-[var(--shadow-card)] hover:bg-plum-dark"
+      >
+        <PlusIcon className="h-5 w-5" />
+        Νέο κομμάτι
+      </Link>
+      <p className="mt-auto px-3 text-xs leading-5 text-muted">Η κοινή σας γκαρνταρόμπα, με το ChatGPT για στυλίστα.</p>
+    </aside>
   )
 }
 
 export function PageTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex h-11 items-center justify-between">
-      <h1 className="m-0 font-display text-3xl font-semibold tracking-tight">{children}</h1>
+      <h1 className="m-0 font-display text-[32px] font-semibold leading-none tracking-tight md:text-[40px]">{children}</h1>
       {action}
     </div>
   )
@@ -24,7 +97,7 @@ export function PageTitle({ children, action }: { children: ReactNode; action?: 
 export function TopBar({ title, back, action }: { title: string; back?: string; action?: ReactNode }) {
   const navigate = useNavigate()
   return (
-    <div className="flex h-15 items-center justify-between px-3">
+    <div className="flex h-15 items-center justify-between px-3 md:px-0 md:pb-2">
       <button
         type="button"
         aria-label="Πίσω"
@@ -33,7 +106,7 @@ export function TopBar({ title, back, action }: { title: string; back?: string; 
       >
         <BackIcon className="h-6 w-6" />
       </button>
-      <span className="text-base font-semibold">{title}</span>
+      <span className="text-base font-semibold md:font-display md:text-2xl">{title}</span>
       <div className="flex h-11 w-11 items-center justify-center">{action}</div>
     </div>
   )
@@ -45,7 +118,7 @@ function Tab({ to, label, icon }: { to: string; label: string; icon: ReactNode }
       to={to}
       end={to === '/'}
       className={({ isActive }) =>
-        `flex h-13 flex-col items-center justify-center gap-1 text-xs no-underline ${
+        `flex h-13 min-w-0 flex-col items-center justify-center gap-1 whitespace-nowrap text-[11px] tracking-tight no-underline ${
           isActive ? 'font-semibold text-plum' : 'font-medium text-muted'
         }`
       }
@@ -60,7 +133,7 @@ export function TabBar() {
   return (
     <nav
       aria-label="Κύρια πλοήγηση"
-      className="fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-md grid-cols-4 items-start border-t border-line bg-white px-3 pt-2"
+      className="fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-md grid-cols-5 items-start border-t border-line bg-white/95 px-1 pt-2 backdrop-blur md:hidden"
       style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 12px)' }}
     >
       <Tab to="/" label="Γκαρνταρόμπα" icon={<HangerIcon className="h-6 w-6" />} />
@@ -74,6 +147,7 @@ export function TabBar() {
           <PlusIcon className="h-6 w-6" />
         </Link>
       </div>
+      <Tab to="/calendar" label="Εβδομάδα" icon={<CalendarIcon className="h-6 w-6" />} />
       <Tab to="/profile" label="Προφίλ" icon={<PersonIcon className="h-6 w-6" />} />
     </nav>
   )
@@ -94,7 +168,7 @@ export function Segmented<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="grid h-13 gap-1 rounded-2xl bg-chip p-1"
+      className="grid h-13 gap-1 rounded-2xl bg-chip p-1 md:max-w-md"
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {options.map((o) => (
@@ -126,15 +200,15 @@ export function FilterChips<T extends string>({
   onChange: (value: T) => void
 }) {
   return (
-    <div role="group" aria-label={label} className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
+    <div role="group" aria-label={label} className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`h-11 flex-none rounded-full border px-4 text-sm font-medium ${
-            o.value === value ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink'
+          className={`h-11 flex-none rounded-full border px-4 text-sm font-medium transition-colors md:h-10 ${
+            o.value === value ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:border-[#CFCAC2]'
           }`}
         >
           {o.label}

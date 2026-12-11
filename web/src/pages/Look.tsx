@@ -74,7 +74,7 @@ export default function Look() {
   return (
     <Screen>
       <TopBar title="Πρόταση" back="/outfits" />
-      <form onSubmit={save} className="flex flex-col gap-5 px-5">
+      <form onSubmit={save} className="flex flex-col gap-5 px-5 md:max-w-3xl">
         <div className="flex items-center gap-2">
           <ChatGptBadge>Πρόταση του ChatGPT</ChatGptBadge>
           <span className="text-[13px] text-muted">{items.length} κομμάτια</span>
@@ -83,12 +83,12 @@ export default function Look() {
         {items.length > 0 && (
           <div aria-hidden="true" className="grid grid-cols-2 gap-2.5">
             {items.slice(0, 4).map((p) => (
-              <ItemPhoto key={p.id} path={p.photo_path} category={p.category} alt="" className="h-38 rounded-2xl" iconSize={88} />
+              <ItemPhoto key={p.id} path={p.photo_path} category={p.category} alt="" className="h-38 rounded-2xl md:h-56" iconSize={88} />
             ))}
           </div>
         )}
 
-        <div className="flex flex-col overflow-hidden rounded-2xl bg-white">
+        <div className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-card)]">
           {items.map((p) => (
             <Link
               key={p.id}

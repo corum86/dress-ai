@@ -70,13 +70,13 @@ export default function NewOutfit() {
   return (
     <Screen>
       <TopBar title="Νέο σύνολο" back="/outfits" />
-      <form onSubmit={save} className="flex flex-col gap-5 px-5">
+      <form onSubmit={save} className="flex flex-col gap-5 px-5 md:max-w-4xl">
         <Field id="outfit-name" label="Όνομα συνόλου" placeholder="π.χ. Κυριακάτικο brunch" required value={name} onChange={(e) => setName(e.target.value)} />
         <Field id="occasion" label="Περίσταση (προαιρετικά)" placeholder="π.χ. Brunch" value={occasion} onChange={(e) => setOccasion(e.target.value)} />
         <div className="flex flex-col gap-2.5">
           <span className="text-[13px] font-medium text-muted">Κομμάτια · {picked.length} επιλεγμένα</span>
           {!items && <Loading />}
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
             {items?.map((i) => {
               const on = picked.includes(i.id)
               return (

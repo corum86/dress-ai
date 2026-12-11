@@ -68,8 +68,8 @@ export default function AddItem() {
   return (
     <Screen>
       <TopBar title="Νέο κομμάτι" back="/" />
-      <form onSubmit={save} className="flex flex-col gap-5 px-5">
-        <label className="relative flex h-72 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-3xl border border-dashed border-[#D6D2CB] bg-white text-muted">
+      <form onSubmit={save} className="detail-grid flex flex-col gap-5 px-5">
+        <label className="relative flex h-72 cursor-pointer lg:h-[34rem] flex-col items-center justify-center gap-2 overflow-hidden rounded-3xl border border-dashed border-[#D6D2CB] bg-white text-muted">
           {preview ? (
             <img src={preview} alt="Το νέο κομμάτι" className="absolute inset-0 h-full w-full object-cover" />
           ) : (

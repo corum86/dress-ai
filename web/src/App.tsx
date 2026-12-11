@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation } fr
 import { Loading } from './components/ui'
 import { SessionProvider, useSession } from './lib/session'
 import AddItem from './pages/AddItem'
+import Calendar from './pages/Calendar'
 import ItemDetail from './pages/ItemDetail'
 import Login from './pages/Login'
 import Look from './pages/Look'
@@ -45,6 +46,7 @@ const router = createBrowserRouter([
       { path: '/outfits/new', element: <NewOutfit /> },
       { path: '/outfits/:id', element: <OutfitDetail /> },
       { path: '/look', element: <Look /> },
+      { path: '/calendar', element: <Calendar /> },
       { path: '/profile', element: <Profile /> },
     ],
   },

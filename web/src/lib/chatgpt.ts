@@ -87,6 +87,28 @@ export const outfitSuggestions = (outfit: { id: string; name: string }): Suggest
   },
 ]
 
+/** For the week calendar; days are YYYY-MM-DD so ChatGPT gets them exactly right. */
+export const calendarSuggestions = (monday: string, sunday: string, saturday: string): Suggestion[] => [
+  {
+    label: 'Σχεδίασε την εβδομάδα μου',
+    prompt: withApp(
+      `Σχεδίασε τα σύνολά μου για την εβδομάδα ${monday} έως ${sunday} και βάλ' τα στο ημερολόγιο. Δες πρώτα τι είναι ήδη προγραμματισμένο και τον καιρό εκεί που βρίσκομαι, και μην επαναλάβεις σύνολο.`,
+    ),
+  },
+  {
+    label: 'Συμπλήρωσε τις κενές μέρες',
+    prompt: withApp(
+      `Δες το ημερολόγιο για την εβδομάδα ${monday} έως ${sunday} και πρότεινε σύνολα μόνο για τις μέρες που δεν έχω ακόμη τίποτα. Βάλ' τα στο ημερολόγιο.`,
+    ),
+  },
+  {
+    label: 'Σετ για δύο το Σαββατοκύριακο',
+    prompt: withApp(
+      `Βάλε στο ημερολόγιο ταιριαστά σετ για τους δυο μας για το Σάββατο ${saturday} και την Κυριακή ${sunday}, μόνο με κομμάτια που έχουμε.`,
+    ),
+  },
+]
+
 /** Free-text question with the screen's context in front of it. */
 export function freeQuestion(text: string, context?: string) {
   return withApp(context ? `${context} ${text}` : text)
